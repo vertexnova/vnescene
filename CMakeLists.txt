@@ -316,8 +316,13 @@ if(VNE_SCENE_CI)
     set(VNE_SCENE_DEV OFF CACHE BOOL "" FORCE)
 endif()
 
-option(VNE_SCENE_TESTS "Build vnescene test suite (default ON only when vnescene is the top-level project)"
-    ${VNE_SCENE_DEV_DEFAULT})
+if(VNE_SCENE_CI)
+    set(VNE_SCENE_TESTS_DEFAULT ON)
+else()
+    set(VNE_SCENE_TESTS_DEFAULT ${VNE_SCENE_DEV_DEFAULT})
+endif()
+option(VNE_SCENE_TESTS "Build vnescene test suite (default ON when vnescene is the top-level project, or in CI)"
+    ${VNE_SCENE_TESTS_DEFAULT})
 option(VNE_SCENE_EXAMPLES "Build vnescene example programs (turn OFF when used as submodule)" OFF)
 set(VNE_SCENE_LIB_TYPE "shared" CACHE STRING "Library type for vnescene: static or shared (one per build)")
 set_property(CACHE VNE_SCENE_LIB_TYPE PROPERTY STRINGS "static" "shared")

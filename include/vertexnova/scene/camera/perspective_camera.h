@@ -32,6 +32,9 @@ namespace vne::scene {
  */
 class VNE_SCENE_API PerspectiveCamera : public ICamera, protected CameraBase {
    public:
+    /** Smallest near-plane distance; smaller values are clamped to it. */
+    static constexpr float kMinNearPlane = 0.001f;
+
     /**
      * @brief Construct from FOV and aspect ratio.
      * @param fov Field of view in degrees (e.g. vertical).

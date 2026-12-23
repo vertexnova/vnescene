@@ -32,12 +32,15 @@ constexpr float kMinDimension = 1e-3f;  // Minimum width/height to avoid degener
 
 CREATE_VNE_LOGGER_CATEGORY("vnescene.orthographic_camera");
 
-/** Upper bound to project with: @p high, moved off @p low when the extent would be (nearly) zero. */
+/** Upper bound to project with: @p high, or moved off @p low when the two cannot form a finite projection. */
 [[nodiscard]] float separatedBound(float low, float high) noexcept {
+    const float extent = high - low;
+    if (extent != 0.0f && std::isfinite(2.0f / extent) && std::isfinite((high + low) / extent)) {
+        return high;
+    }
     // Relative term keeps the offset representable for bounds far from the origin.
     constexpr float kRelativeExtent = 1e-6f;
-    const float min_extent = std::max(kMinDimension, std::abs(low) * kRelativeExtent);
-    return (std::abs(high - low) < min_extent) ? low + min_extent : high;
+    return low + std::max(kMinDimension, std::abs(low) * kRelativeExtent);
 }
 
 }  // namespace

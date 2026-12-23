@@ -373,3 +373,11 @@ TEST(OrthographicCameraTest, IndividualSetters_KeepValuesAndNeverYieldInfinitePr
     EXPECT_FLOAT_EQ(cam.getProjectionMatrix()[0][0], 2.0f / 20.0f);
     EXPECT_FLOAT_EQ(cam.getProjectionMatrix()[1][1], 2.0f / 10.0f);
 }
+
+TEST(OrthographicCameraTest, SmallDistinctBounds_AreNotWidened) {
+    OrthographicCamera cam(2.0f, 2.0f, 0.1f, 100.0f);
+    cam.setBounds(0.0f, 5e-4f, 0.0f, 5e-4f, 0.1f, 100.0f);
+    const auto proj = cam.getProjectionMatrix();
+    EXPECT_NEAR(proj[0][0], 4000.0f, 0.5f);
+    EXPECT_NEAR(std::abs(proj[1][1]), 4000.0f, 0.5f);
+}

@@ -29,7 +29,6 @@ CREATE_VNE_LOGGER_CATEGORY("vnescene.perspective_camera");
 constexpr float kMinFovDeg = 1.0f;
 constexpr float kMaxFovDeg = 179.0f;
 constexpr float kMinAspectRatio = 0.1f;
-constexpr float kMinNearPlane = 0.001f;
 constexpr float kMinFarPlaneOffset = 0.1f;
 constexpr float kMinSceneScale = 1e-4f;
 
@@ -47,7 +46,7 @@ PerspectiveCamera::PerspectiveCamera(float fov, float aspect_ratio, float near_p
     : CameraBase(std::move(name))
     , fov_(clampFov(fov))
     , aspect_ratio_(std::max(kMinAspectRatio, aspect_ratio))
-    , near_plane_(std::max(kMinNearPlane, near_plane))
+    , near_plane_(std::max(PerspectiveCamera::kMinNearPlane, near_plane))
     , far_plane_(clampFar(near_plane_, far_plane)) {
     updateViewMatrixImpl();
     updateProjectionMatrixImpl();
@@ -62,7 +61,7 @@ PerspectiveCamera::PerspectiveCamera(
     : CameraBase(std::move(name))
     , fov_(clampFov(fov))
     , aspect_ratio_((width > 0.0f && height > 0.0f) ? width / height : 1.0f)
-    , near_plane_(std::max(kMinNearPlane, near_plane))
+    , near_plane_(std::max(PerspectiveCamera::kMinNearPlane, near_plane))
     , far_plane_(clampFar(near_plane_, far_plane))
     , width_(width)
     , height_(height) {
@@ -227,7 +226,7 @@ void PerspectiveCamera::setAspectRatio(float aspect_ratio) noexcept {
 }
 
 void PerspectiveCamera::setNearPlane(float near_plane) noexcept {
-    near_plane_ = std::max(kMinNearPlane, near_plane);
+    near_plane_ = std::max(PerspectiveCamera::kMinNearPlane, near_plane);
     if (near_plane_ >= far_plane_) {
         far_plane_ = near_plane_ + 1.0f;
     }
@@ -240,7 +239,7 @@ void PerspectiveCamera::setFarPlane(float far_plane) noexcept {
 }
 
 void PerspectiveCamera::setClipPlanes(float near_plane, float far_plane) noexcept {
-    near_plane_ = std::max(kMinNearPlane, near_plane);
+    near_plane_ = std::max(PerspectiveCamera::kMinNearPlane, near_plane);
     far_plane_ = clampFar(near_plane_, far_plane);
     projection_matrix_dirty_ = true;
 }
@@ -248,7 +247,7 @@ void PerspectiveCamera::setClipPlanes(float near_plane, float far_plane) noexcep
 void PerspectiveCamera::setPerspective(float fov, float aspect_ratio, float near_plane, float far_plane) noexcept {
     fov_ = clampFov(fov);
     aspect_ratio_ = std::max(kMinAspectRatio, aspect_ratio);
-    near_plane_ = std::max(kMinNearPlane, near_plane);
+    near_plane_ = std::max(PerspectiveCamera::kMinNearPlane, near_plane);
     far_plane_ = clampFar(near_plane_, far_plane);
     projection_matrix_dirty_ = true;
 }

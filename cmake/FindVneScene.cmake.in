@@ -18,10 +18,15 @@ find_package(Threads REQUIRED)
 # separate packages, installed next to this one.
 set(_vnescene_standalone @FIND_VNESCENE_STANDALONE@)
 set(_vnescene_link_libs Threads::Threads)
+# Cleared when vnelogging is needed and cannot be found; reported with the result below.
+set(VneScene_DEPENDENCIES_FOUND TRUE)
 if(NOT _vnescene_standalone)
     get_filename_component(_vnescene_packages_dir "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
     if(NOT TARGET vne::logging)
-        find_package(VneLogging CONFIG REQUIRED HINTS "${_vnescene_packages_dir}/VneLogging")
+        find_package(VneLogging CONFIG QUIET HINTS "${_vnescene_packages_dir}/VneLogging")
+        if(NOT TARGET vne::logging)
+            set(VneScene_DEPENDENCIES_FOUND FALSE)
+        endif()
     endif()
     if(NOT TARGET vne::math)
         set(_vnescene_saved_module_path "${CMAKE_MODULE_PATH}")
@@ -52,7 +57,7 @@ find_library(VneScene_LIBRARY
 )
 
 find_package_handle_standard_args(VneScene
-    REQUIRED_VARS VneScene_LIBRARY VneScene_INCLUDE_DIR
+    REQUIRED_VARS VneScene_LIBRARY VneScene_INCLUDE_DIR VneScene_DEPENDENCIES_FOUND
 )
 
 if(VneScene_FOUND AND NOT TARGET vne::scene)

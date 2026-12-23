@@ -45,7 +45,9 @@ void fitToAabb(PerspectiveCamera& cam, const Aabb& aabb, float padding) noexcept
     const float tan_vertical = std::tan(degToRad(cam.getFieldOfView()) * kHalfFovFactor) / cam.getSceneScale();
     const float tan_horizontal = tan_vertical * cam.getAspectRatio();
     const float half_angle = std::atan(std::min(tan_vertical, tan_horizontal));
-    const float distance = (radius * padding) / std::sin(half_angle);
+    // The near plane cannot go below kMinNearPlane, so a tiny box must not be approached closer than that.
+    const float min_distance = radius + PerspectiveCamera::kMinNearPlane / kNearMargin;
+    const float distance = std::max(min_distance, (radius * padding) / std::sin(half_angle));
 
     const Vec3f from_center = cam.getPosition() - center;
     const Vec3f direction = from_center.isZero() ? -cam.getForwardDir() : from_center.normalized();

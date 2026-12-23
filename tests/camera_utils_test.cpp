@@ -285,3 +285,21 @@ TEST(CameraUtils, Frustum_NearPlaneMatchesCameraForEveryDepthRange) {
         }
     }
 }
+
+TEST(CameraUtilsTest, FitToAabb_ZoomedOutTinyBoxStaysBeyondNearPlaneClamp) {
+    PerspectiveCamera cam(60.0f, 1.0f, 0.1f, 100.0f);
+    cam.setSceneScale(0.01f);
+    const vne::math::Vec3f half(1e-3f, 1e-3f, 1e-3f);
+    const vne::math::Aabb aabb(-half, half);
+    fitToAabb(cam, aabb, 1.1f);
+
+    EXPECT_FLOAT_EQ(cam.getNearPlane(), PerspectiveCamera::kMinNearPlane);
+    const auto view = cam.getViewMatrix();
+    for (int corner = 0; corner < 8; ++corner) {
+        const vne::math::Vec3f point((corner & 1) ? half.x() : -half.x(),
+                                     (corner & 2) ? half.y() : -half.y(),
+                                     (corner & 4) ? half.z() : -half.z());
+        const auto view_point = view * vne::math::Vec4f(point.x(), point.y(), point.z(), 1.0f);
+        EXPECT_GE(-view_point.z(), cam.getNearPlane()) << "corner " << corner;
+    }
+}

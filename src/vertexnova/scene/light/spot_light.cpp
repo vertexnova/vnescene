@@ -32,11 +32,13 @@ constexpr float kLightTypeSpot = 3.0f;
 
 /** Unit vector along @p v; straight down (with a warning) when @p v is too short to have a direction. */
 [[nodiscard]] Vec3f toUnitDirection(const Vec3f& v) noexcept {
-    if (v.length() <= kFloatEpsilon) {
+    const float length = v.length();
+    if (length <= kFloatEpsilon) {
         VNE_LOG_WARN << "SpotLight: near-zero direction vector, falling back to (0,-1,0)";
         return Vec3f::down();
     }
-    return v.normalized();
+    // Not normalized(): its larger epsilon would turn a short but valid direction into zero.
+    return v / length;
 }
 
 [[nodiscard]] float clampDeg(float deg) noexcept {
