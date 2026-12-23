@@ -279,18 +279,22 @@ jobs:
       # ------------------------------------------------------------------
       - name: Generate lcov coverage report
         if: runner.os == 'Linux' && inputs.enable_coverage
+        # GCC 14+/gcov 15 report function end lines that lcov 2.x flags as "inconsistent" (seen on
+        # GoogleTest TEST bodies, which are removed below anyway), and unexecuted blocks on lines with
+        # hits inside libstdc++ headers. Neither affects vnescene's own coverage numbers.
         run: |
+          LCOV_IGNORE="mismatch,unused,empty,inconsistent"
           lcov --capture --directory "$BUILD_DIR" --output-file coverage.info \
-            --ignore-errors mismatch,unused,empty
+            --rc geninfo_unexecuted_blocks=1 --ignore-errors "$LCOV_IGNORE"
           lcov --remove coverage.info \
             '/usr/*' '*/tests/*' '*/deps/external/*' '*/deps/internal/*' \
             '*/_deps/*' '*/googletest/*' '*/googlemock/*' \
-            --output-file coverage.info --ignore-errors mismatch,unused
-          lcov --list coverage.info --ignore-errors mismatch,unused
+            --output-file coverage.info --ignore-errors "$LCOV_IGNORE"
+          lcov --list coverage.info --ignore-errors "$LCOV_IGNORE"
 
       - name: Generate HTML coverage report
         if: runner.os == 'Linux' && inputs.enable_coverage
-        run: genhtml coverage.info --output-directory coverage-html
+        run: genhtml coverage.info --output-directory coverage-html --ignore-errors inconsistent,unused
 
       - name: Upload coverage HTML
         if: runner.os == 'Linux' && inputs.enable_coverage

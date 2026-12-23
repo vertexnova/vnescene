@@ -51,6 +51,7 @@ option(VNE_SCENE_STANDALONE_INSTALL
     OFF)
 if(VNE_SCENE_STANDALONE_INSTALL)
     set(VNE_MATH_SKIP_INSTALL ON CACHE BOOL "Skip VneMath install (vnescene standalone)" FORCE)
+    set(VNE_MATH_INSTALL_HEADERS ON CACHE BOOL "Install vnemath's public headers (vnescene standalone)" FORCE)
     set(VNE_LOGGING_SKIP_INSTALL ON CACHE BOOL "Skip VneLogging install (vnescene standalone)" FORCE)
     set(VNE_COMMON_SKIP_INSTALL ON CACHE BOOL "Skip vnecommon install (vnescene standalone)" FORCE)
 endif()
@@ -197,6 +198,10 @@ _vnescene_configure_vnelogging_dep()
 
 function(_vnescene_configure_vnemath_dep)
     set(VNE_MATH_TESTS OFF CACHE BOOL "Build vnemath test suite (OFF when used as dep of vnescene)" FORCE)
+    if(VNE_SCENE_STANDALONE_INSTALL)
+        # vnemath's headers are part of this package, also for `cmake --install . --component vnescene`.
+        set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME vnescene)
+    endif()
     # VneMath defaults to shared; force static when vnescene is static (see vnelogging above).
     # Standalone install: static PIC vnemath folded into shared libvnescene.
     if(VNE_SCENE_STANDALONE_INSTALL AND VNE_SCENE_LIB_TYPE_FOR_DEPS STREQUAL "shared")
@@ -507,11 +512,10 @@ configure_file(
 )
 
 install(TARGETS vnescene SceneWarnings SceneBuildSettings
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT vnescene
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT vnescene
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT vnescene
     INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-    COMPONENT vnescene
 )
 install(DIRECTORY include/vertexnova/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/vertexnova
     COMPONENT vnescene
