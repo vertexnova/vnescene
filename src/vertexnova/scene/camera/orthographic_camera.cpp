@@ -26,6 +26,7 @@ using namespace vne::math;
 namespace {
 
 constexpr float kHalf = 0.5f;
+constexpr float kClipSpaceExtent = 2.0f;  // Width and height of clip space, [-1, 1].
 constexpr float kMinFarPlaneOffset = 0.1f;
 constexpr float kMinSceneScale = 1e-4f;
 constexpr float kMinDimension = 1e-3f;  // Minimum width/height to avoid degenerate projection.
@@ -35,7 +36,7 @@ CREATE_VNE_LOGGER_CATEGORY("vnescene.orthographic_camera");
 /** Upper bound to project with: @p high, or moved off @p low when the two cannot form a finite projection. */
 [[nodiscard]] float separatedBound(float low, float high) noexcept {
     const float extent = high - low;
-    if (extent != 0.0f && std::isfinite(2.0f / extent) && std::isfinite((high + low) / extent)) {
+    if (extent != 0.0f && std::isfinite(kClipSpaceExtent / extent) && std::isfinite((high + low) / extent)) {
         return high;
     }
     // Relative term keeps the offset representable for bounds far from the origin.
