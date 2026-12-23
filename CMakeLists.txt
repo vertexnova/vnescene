@@ -51,6 +51,7 @@ option(VNE_SCENE_STANDALONE_INSTALL
     OFF)
 if(VNE_SCENE_STANDALONE_INSTALL)
     set(VNE_MATH_SKIP_INSTALL ON CACHE BOOL "Skip VneMath install (vnescene standalone)" FORCE)
+    set(VNE_MATH_INSTALL_HEADERS ON CACHE BOOL "Install vnemath's public headers (vnescene standalone)" FORCE)
     set(VNE_LOGGING_SKIP_INSTALL ON CACHE BOOL "Skip VneLogging install (vnescene standalone)" FORCE)
     set(VNE_COMMON_SKIP_INSTALL ON CACHE BOOL "Skip vnecommon install (vnescene standalone)" FORCE)
 endif()
@@ -197,6 +198,10 @@ _vnescene_configure_vnelogging_dep()
 
 function(_vnescene_configure_vnemath_dep)
     set(VNE_MATH_TESTS OFF CACHE BOOL "Build vnemath test suite (OFF when used as dep of vnescene)" FORCE)
+    if(VNE_SCENE_STANDALONE_INSTALL)
+        # vnemath's headers are part of this package, also for `cmake --install . --component vnescene`.
+        set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME vnescene)
+    endif()
     # VneMath defaults to shared; force static when vnescene is static (see vnelogging above).
     # Standalone install: static PIC vnemath folded into shared libvnescene.
     if(VNE_SCENE_STANDALONE_INSTALL AND VNE_SCENE_LIB_TYPE_FOR_DEPS STREQUAL "shared")
@@ -268,6 +273,14 @@ endfunction()
 _vnescene_set_pic_for_standalone(vne::math)
 _vnescene_set_pic_for_standalone(vne::logging)
 
+# Windows: libvnescene exports the vnemath API that it bundles (see src/CMakeLists.txt).
+if(VNE_SCENE_STANDALONE_INSTALL)
+    get_target_property(_vnescene_math_target vne::math ALIASED_TARGET)
+    if(_vnescene_math_target)
+        target_compile_definitions("${_vnescene_math_target}" PRIVATE VNE_MATH_BUILDING_DLL)
+    endif()
+endif()
+
 # Include dirs and config
 set(VNE_INCLUDE_DIR ${PROJECT_SOURCE_DIR}/include)
 set(VNE_SRC_DIR ${PROJECT_SOURCE_DIR}/src)
@@ -303,7 +316,13 @@ if(VNE_SCENE_CI)
     set(VNE_SCENE_DEV OFF CACHE BOOL "" FORCE)
 endif()
 
-option(VNE_SCENE_TESTS "Build vnescene test suite (turn OFF when used as submodule)" ON)
+if(VNE_SCENE_CI)
+    set(VNE_SCENE_TESTS_DEFAULT ON)
+else()
+    set(VNE_SCENE_TESTS_DEFAULT ${VNE_SCENE_DEV_DEFAULT})
+endif()
+option(VNE_SCENE_TESTS "Build vnescene test suite (default ON when vnescene is the top-level project, or in CI)"
+    ${VNE_SCENE_TESTS_DEFAULT})
 option(VNE_SCENE_EXAMPLES "Build vnescene example programs (turn OFF when used as submodule)" OFF)
 set(VNE_SCENE_LIB_TYPE "shared" CACHE STRING "Library type for vnescene: static or shared (one per build)")
 set_property(CACHE VNE_SCENE_LIB_TYPE PROPERTY STRINGS "static" "shared")
@@ -317,6 +336,14 @@ if(VNE_SCENE_STANDALONE_INSTALL AND VNE_SCENE_LIB_TYPE STREQUAL "static")
         "(PIC-static internal deps are linked into libvnescene). "
         "For static libraries use VNE_SCENE_STANDALONE_INSTALL=OFF so dependency "
         "archives install and consumers link them explicitly.")
+endif()
+get_property(_vnescene_shared_supported GLOBAL PROPERTY TARGET_SUPPORTS_SHARED_LIBS)
+if(VNE_SCENE_STANDALONE_INSTALL AND NOT _vnescene_shared_supported)
+    message(FATAL_ERROR
+        "VNE_SCENE_STANDALONE_INSTALL needs a platform with shared libraries. "
+        "On ${VNE_TARGET_PLATFORM}, CMake builds static archives instead, so vnemath and "
+        "vnelogging would be missing from the package. "
+        "Use VNE_SCENE_LIB_TYPE=static and VNE_SCENE_STANDALONE_INSTALL=OFF.")
 endif()
 option(ENABLE_DOXYGEN "Enable Doxygen documentation builds" OFF)
 option(ENABLE_COVERAGE "Enable code coverage reporting" OFF)
@@ -467,12 +494,21 @@ endif()
 #==============================================================================
 include(GNUInstallDirs)
 
+# Definitions the installed headers need (same as the in-tree target's interface).
+set(FIND_VNESCENE_COMPILE_DEFINITIONS "")
+if(VNE_SCENE_LIB_TYPE STREQUAL "shared")
+    list(APPEND FIND_VNESCENE_COMPILE_DEFINITIONS VNE_SCENE_DLL)
+endif()
 if(VNE_SCENE_STANDALONE_INSTALL)
-    set(FIND_VNESCENE_FIND_MATH "")
-    set(FIND_VNESCENE_INTERFACE_LINK_LIBS "Threads::Threads")
+    set(FIND_VNESCENE_STANDALONE ON)
+    list(APPEND FIND_VNESCENE_COMPILE_DEFINITIONS VNE_MATH_DLL)
+    # No vne::math target in a standalone package, so carry what vnemath publishes for its headers.
+    get_target_property(_vnescene_math_definitions vne::math INTERFACE_COMPILE_DEFINITIONS)
+    if(_vnescene_math_definitions)
+        list(APPEND FIND_VNESCENE_COMPILE_DEFINITIONS ${_vnescene_math_definitions})
+    endif()
 else()
-    set(FIND_VNESCENE_FIND_MATH "find_package(VneMath REQUIRED)")
-    set(FIND_VNESCENE_INTERFACE_LINK_LIBS "vne::math;Threads::Threads")
+    set(FIND_VNESCENE_STANDALONE OFF)
 endif()
 configure_file(
     "${PROJECT_SOURCE_DIR}/cmake/FindVneScene.cmake.in"
@@ -480,41 +516,11 @@ configure_file(
     @ONLY
 )
 
-# Bundled vertexnova/math/config.h for standalone installs (vnemath nested project has no stable output path).
-set(_VNE_STANDALONE_MATH_CONFIG "${CMAKE_BINARY_DIR}/vnescene_vnemath_bundled_config.h")
-if(VNE_SCENE_STANDALONE_INSTALL AND _VNE_VNEMATH_SOURCE_ROOT)
-    set(VNM_PROJECT_NAME "vnemath")
-    file(TO_CMAKE_PATH "${_VNE_VNEMATH_SOURCE_ROOT}" VNM_ROOT_DIR)
-    file(TO_CMAKE_PATH "${_VNE_VNEMATH_SOURCE_ROOT}/include" VNM_INCLUDE_DIR)
-    file(TO_CMAKE_PATH "${_VNE_VNEMATH_SOURCE_ROOT}/src" VNM_SRC_DIR)
-    file(TO_CMAKE_PATH "${CMAKE_BINARY_DIR}" VNM_BUILD_DIR)
-    set(VNM_VERSION_MAJOR 0)
-    set(VNM_VERSION_MINOR 0)
-    set(VNM_VERSION_PATCH 0)
-    set(VNM_PROJECT_VERSION "0.0.0")
-    if(EXISTS "${_VNE_VNEMATH_SOURCE_ROOT}/VERSION")
-        file(READ "${_VNE_VNEMATH_SOURCE_ROOT}/VERSION" _vnm_ver_raw)
-        string(STRIP "${_vnm_ver_raw}" _vnm_ver_raw)
-        if(_vnm_ver_raw MATCHES "^([0-9]+)\\.([0-9]+)\\.([0-9]+)")
-            set(VNM_VERSION_MAJOR "${CMAKE_MATCH_1}")
-            set(VNM_VERSION_MINOR "${CMAKE_MATCH_2}")
-            set(VNM_VERSION_PATCH "${CMAKE_MATCH_3}")
-            set(VNM_PROJECT_VERSION "${_vnm_ver_raw}")
-        endif()
-    endif()
-    configure_file(
-        "${PROJECT_SOURCE_DIR}/cmake/templates/vnemath_bundle_config.h.in"
-        "${_VNE_STANDALONE_MATH_CONFIG}"
-        @ONLY
-    )
-endif()
-
 install(TARGETS vnescene SceneWarnings SceneBuildSettings
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT vnescene
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT vnescene
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT vnescene
     INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-    COMPONENT vnescene
 )
 install(DIRECTORY include/vertexnova/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/vertexnova
     COMPONENT vnescene
@@ -535,12 +541,6 @@ if(VNE_SCENE_STANDALONE_INSTALL)
             DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/vertexnova"
             COMPONENT vnescene
             FILES_MATCHING PATTERN "*.h")
-    endif()
-    if(EXISTS "${_VNE_STANDALONE_MATH_CONFIG}")
-        install(FILES "${_VNE_STANDALONE_MATH_CONFIG}"
-            DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/vertexnova/math"
-            RENAME config.h
-            COMPONENT vnescene)
     endif()
     if(EXISTS "${VNE_DEPS_INTERNAL_DIR}/vnecommon/include/")
         install(DIRECTORY "${VNE_DEPS_INTERNAL_DIR}/vnecommon/include/"

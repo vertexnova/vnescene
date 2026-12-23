@@ -59,6 +59,7 @@ _deps/
 .idea/
 *.swp
 *~
+*.vscode/
 
 # Clangd cache
 .cache/

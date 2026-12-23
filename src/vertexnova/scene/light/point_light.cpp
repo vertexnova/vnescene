@@ -12,6 +12,7 @@
 #include "vertexnova/scene/light/point_light.h"
 #include <vertexnova/logging/logging.h>
 #include <algorithm>
+#include <utility>
 
 namespace vne::scene {
 

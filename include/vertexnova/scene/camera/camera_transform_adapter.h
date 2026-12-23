@@ -30,63 +30,49 @@
 namespace vne::scene {
 
 /**
- * @brief Copy TransformNode world transform into camera position/target/up.
+ * @brief Copy TransformNode world transform into the camera pose.
+ *
+ * The look distance is kept, so getTarget() stays the same distance in front of the eye.
  * @param camera The camera to update.
- * @param node The transform node (world matrix used).
+ * @param node The transform node (world matrix used; node scale is ignored).
  */
 inline void syncCameraFromTransformNode(ICamera& camera, const vne::math::TransformNode& node) noexcept {
-    constexpr float kEps = 1e-6f;
-    vne::math::Mat4f world = node.getModelMatrix();
-    vne::math::Vec3f position = vne::math::extractTranslation(world);
-    // Camera-to-world col2 is the camera's +Z axis (back direction in right-handed OpenGL).
-    // Forward (toward scene) is -Z, so negate col2.
-    const auto c2 = world.getColumn(2);
-    vne::math::Vec3f back_axis(c2.x(), c2.y(), c2.z());
-    const float len2 = back_axis.length();
-    vne::math::Vec3f forward;
-    if (len2 > kEps) {
-        forward = -back_axis / len2;
-    } else {
-        forward = vne::math::Vec3f(0.0f, 0.0f, -1.0f);
+    using vne::math::Vec3f;
+    const vne::math::Mat4f world = node.getModelMatrix();
+    const vne::math::Mat3f axes = vne::math::extractMat3(world);
+    // Camera-to-world columns: +Y is up, +Z points back (away from the scene). normalized() maps a zero axis to zero.
+    Vec3f up = axes.getColumn(1).normalized();
+    Vec3f back = axes.getColumn(2).normalized();
+    if (up.isZero()) {
+        up = Vec3f::up();
+    }
+    if (back.isZero()) {
+        back = Vec3f::zAxis();
     }
 
-    const auto c1 = world.getColumn(1);
-    vne::math::Vec3f up_axis(c1.x(), c1.y(), c1.z());
-    const float len1 = up_axis.length();
-    vne::math::Vec3f up;
-    if (len1 > kEps) {
-        up = up_axis / len1;
-    } else {
-        vne::math::Vec3f ref(0.0f, 1.0f, 0.0f);
-        vne::math::Vec3f right = forward.cross(ref);
-        float rl = right.length();
-        if (rl < kEps) {
-            ref = vne::math::Vec3f(1.0f, 0.0f, 0.0f);
-            right = forward.cross(ref);
-            rl = right.length();
-        }
-        if (rl > kEps) {
-            right /= rl;
-            up = right.cross(forward).normalized();
-        } else {
-            up = vne::math::Vec3f(0.0f, 1.0f, 0.0f);
-        }
+    float look_distance = (camera.getTarget() - camera.getPosition()).length();
+    if (vne::math::isZero(look_distance)) {
+        look_distance = 1.0f;
     }
-
-    camera.setPosition(position);
-    camera.setTarget(position + forward);
-    camera.setUp(up);
+    const Vec3f position = vne::math::extractTranslation(world);
+    camera.lookAt(position, position - back * look_distance, up);
 }
 
 /**
- * @brief Copy camera position/target/up into TransformNode local transform.
- * @param node The transform node to update (local transform set to camera world matrix).
+ * @brief Copy the camera world pose into TransformNode so that node.getModelMatrix() equals it.
+ *
+ * Scene scale is a zoom, not part of the pose, and is not written to the node.
+ * @param node The transform node to update (local transform set relative to its parent, if any).
  * @param camera The camera to read pose from.
  */
 inline void syncTransformNodeFromCamera(vne::math::TransformNode& node, const ICamera& camera) noexcept {
-    vne::math::Mat4f view = camera.getViewMatrix();
-    vne::math::Mat4f camera_world = view.inverse();
-    node.setLocalTransform(camera_world);
+    vne::math::Mat4f local =
+        vne::math::compose(camera.getPosition(), camera.getOrientation(), vne::math::Vec3f(1.0f, 1.0f, 1.0f));
+    if (const vne::math::TransformNode* parent = node.getParent()) {
+        node.updateRootTransform();  // The node caches its parent's world matrix; refresh it before using it.
+        local = parent->getModelMatrix().inverse() * local;
+    }
+    node.setLocalTransform(local);
 }
 
 }  // namespace vne::scene

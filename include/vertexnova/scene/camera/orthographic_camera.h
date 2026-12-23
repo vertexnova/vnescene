@@ -105,7 +105,7 @@ class VNE_SCENE_API OrthographicCamera : public ICamera, protected CameraBase {
 
     /** @brief Get left frustum bound. */
     [[nodiscard]] float getLeft() const noexcept { return left_; }
-    /** @brief Set left frustum bound. */
+    /** @brief Set left frustum bound (stored as given; the projection never uses a zero extent). */
     void setLeft(float left) noexcept;
     /** @brief Get right frustum bound. */
     [[nodiscard]] float getRight() const noexcept { return right_; }
@@ -131,7 +131,7 @@ class VNE_SCENE_API OrthographicCamera : public ICamera, protected CameraBase {
     void setClipPlanes(float near_plane, float far_plane) noexcept override;
     /** @brief Set all frustum bounds at once. */
     void setBounds(float left, float right, float bottom, float top, float near_plane, float far_plane) noexcept;
-    /** @brief Resize ortho bounds from viewport width/height (centered). */
+    /** @brief Set centered bounds of @p width x @p height world units; use setBounds() to keep a zoom level. */
     void resize(float width, float height) noexcept override;
     /** @brief Get frustum width (right - left). */
     [[nodiscard]] float getWidth() const noexcept override { return right_ - left_; }
@@ -143,7 +143,7 @@ class VNE_SCENE_API OrthographicCamera : public ICamera, protected CameraBase {
     [[nodiscard]] CameraType getCameraType() const noexcept override { return CameraType::eOrthographic; }
     /** @brief Get graphics API for view/projection. */
     [[nodiscard]] vne::math::GraphicsApi getGraphicsApi() const noexcept override { return graphics_api_; }
-    /** @brief Set graphics API; marks matrices dirty so they are rebuilt. */
+    /** @brief Set graphics API; the projection is rebuilt for its depth range (see ICamera::setGraphicsApi). */
     void setGraphicsApi(vne::math::GraphicsApi api) noexcept override;
     /** @brief Pack as CameraGpu for GPU. */
     [[nodiscard]] CameraGpu toGpu() const noexcept override;
@@ -164,10 +164,10 @@ class VNE_SCENE_API OrthographicCamera : public ICamera, protected CameraBase {
     [[nodiscard]] vne::math::Mat4f getClipToScreenMatrix(float width, float height) const noexcept override;
 
    private:
-    /** @brief Non-virtual implementation to avoid virtual call during construction. */
-    void updateViewMatrixImpl() noexcept;
-    /** @brief Non-virtual implementation to avoid virtual call during construction. */
-    void updateProjectionMatrixImpl() noexcept;
+    // Non-virtual so constructors can call them; const because they only refresh the mutable matrix caches.
+    void updateViewMatrixImpl() const noexcept;
+    void updateProjectionMatrixImpl() const noexcept;
+    void updateMatricesImpl() const noexcept;
 
     float left_;        //!< Left frustum bound (world units).
     float right_;       //!< Right frustum bound (world units).

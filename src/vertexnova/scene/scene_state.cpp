@@ -12,6 +12,8 @@
 #include "vertexnova/scene/scene_state.h"
 #include <vertexnova/logging/logging.h>
 #include <algorithm>
+#include <cstddef>
+#include <utility>
 
 namespace vne::scene {
 
@@ -20,6 +22,9 @@ CREATE_VNE_LOGGER_CATEGORY("vnescene.scene")
 }  // namespace
 
 void SceneState::setActiveCamera(CameraPtr camera) noexcept {
+    if (camera == active_camera_) {
+        return;
+    }
     active_camera_ = std::move(camera);
     if (active_camera_) {
         VNE_LOG_INFO << "SceneState: active camera set to \"" << active_camera_->getName() << "\"";
@@ -42,13 +47,7 @@ void SceneState::addLight(LightPtr light) {
         return;
     }
     lights_.push_back(std::move(light));
-    // If max_lights_ is set, we keep only the last N (FIFO drop)
-    if (max_lights_ > 0 && lights_.size() > max_lights_) {
-        const auto excess = static_cast<ptrdiff_t>(lights_.size() - max_lights_);
-        VNE_LOG_INFO << "SceneState::addLight: light limit " << max_lights_ << " exceeded, dropping " << excess
-                     << " oldest light(s)";
-        lights_.erase(lights_.begin(), lights_.begin() + excess);
-    }
+    trimToMaxLights();
 }
 
 bool SceneState::removeLight(const LightPtr& light) {
@@ -68,15 +67,22 @@ const std::vector<SceneState::LightPtr>& SceneState::getLights() const noexcept 
     return lights_;
 }
 
-size_t SceneState::getLightCount() const noexcept {
+std::size_t SceneState::getLightCount() const noexcept {
     return lights_.size();
 }
 
-void SceneState::setMaxLights(size_t max_lights) noexcept {
+void SceneState::setMaxLights(std::size_t max_lights) noexcept {
     max_lights_ = max_lights;
-    if (max_lights_ > 0 && lights_.size() > max_lights_) {
-        lights_.erase(lights_.begin(), lights_.begin() + static_cast<ptrdiff_t>(lights_.size() - max_lights_));
+    trimToMaxLights();
+}
+
+void SceneState::trimToMaxLights() noexcept {
+    if (max_lights_ == 0 || lights_.size() <= max_lights_) {
+        return;
     }
+    const auto excess = static_cast<std::ptrdiff_t>(lights_.size() - max_lights_);
+    VNE_LOG_INFO << "SceneState: light limit " << max_lights_ << " exceeded, dropping " << excess << " oldest light(s)";
+    lights_.erase(lights_.begin(), lights_.begin() + excess);
 }
 
 }  // namespace vne::scene

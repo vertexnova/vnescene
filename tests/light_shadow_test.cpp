@@ -79,3 +79,27 @@ TEST(AmbientLight_ShadowSettingsExistsButDisabledByDefault, DefaultThenSetEnable
     light.setShadowSettings(settings);
     EXPECT_TRUE(light.getShadowSettings().enabled);
 }
+
+TEST(DirectionalLight_SetShadowSettings, ClampsLikeIndividualSetters) {
+    DirectionalLight light(Vec3f(0.0f, -1.0f, 0.0f), Vec3f(1.0f, 1.0f, 1.0f), 1.0f);
+    ShadowSettings settings;
+    settings.bias = -0.5f;
+    settings.far_plane = -10.0f;
+    light.setShadowSettings(settings);
+    EXPECT_FLOAT_EQ(light.getShadowBias(), 0.0f);
+    EXPECT_FLOAT_EQ(light.getShadowFarPlane(), 0.1f);
+}
+
+TEST(DirectionalLight_Construct, NegativeIntensityIsClamped) {
+    DirectionalLight light(Vec3f(0.0f, -1.0f, 0.0f), Vec3f(1.0f, 1.0f, 1.0f), -2.0f);
+    EXPECT_FLOAT_EQ(light.getIntensity(), 0.0f);
+}
+
+// Shorter than vnemath's normalize() epsilon, but still a direction.
+TEST(LightDirection, VeryShortVectorIsNormalized) {
+    const Vec3f tiny(5e-7f, 0.0f, 0.0f);
+    DirectionalLight directional(tiny, Vec3f(1.0f, 1.0f, 1.0f), 1.0f);
+    EXPECT_NEAR(directional.getDirection().x(), 1.0f, 1e-5f);
+    SpotLight spot(Vec3f(0.0f, 0.0f, 0.0f), tiny, Vec3f(1.0f, 1.0f, 1.0f), 1.0f, 10.0f, 20.0f, 30.0f);
+    EXPECT_NEAR(spot.getDirection().x(), 1.0f, 1e-5f);
+}

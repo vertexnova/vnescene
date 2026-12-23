@@ -350,3 +350,34 @@ TEST(OrthographicCameraTest, Resize_NegativeDimensions_DoesNotProduceDegenerateM
     EXPECT_GT(cam.getRight() - cam.getLeft(), 0.0f);
     EXPECT_GT(cam.getTop() - cam.getBottom(), 0.0f);
 }
+
+TEST(OrthographicCameraTest, ConstructFromWidthHeight_ZeroSize_IsNotDegenerate) {
+    OrthographicCamera cam(0.0f, 0.0f, 0.1f, 100.0f);
+    EXPECT_LT(cam.getLeft(), cam.getRight());
+    EXPECT_LT(cam.getBottom(), cam.getTop());
+}
+
+TEST(OrthographicCameraTest, IndividualSetters_KeepValuesAndNeverYieldInfiniteProjection) {
+    OrthographicCamera cam(-10.0f, 10.0f, -5.0f, 5.0f, 0.1f, 100.0f);
+    cam.setLeft(10.0f);
+    cam.setBottom(5.0f);
+    const Mat4f proj = cam.getProjectionMatrix();
+    EXPECT_TRUE(std::isfinite(proj[0][0]));
+    EXPECT_TRUE(std::isfinite(proj[1][1]));
+
+    // Moving the box one edge at a time must end at exactly the requested bounds.
+    cam.setRight(30.0f);
+    cam.setTop(15.0f);
+    EXPECT_FLOAT_EQ(cam.getLeft(), 10.0f);
+    EXPECT_FLOAT_EQ(cam.getRight(), 30.0f);
+    EXPECT_FLOAT_EQ(cam.getProjectionMatrix()[0][0], 2.0f / 20.0f);
+    EXPECT_FLOAT_EQ(cam.getProjectionMatrix()[1][1], 2.0f / 10.0f);
+}
+
+TEST(OrthographicCameraTest, SmallDistinctBounds_AreNotWidened) {
+    OrthographicCamera cam(2.0f, 2.0f, 0.1f, 100.0f);
+    cam.setBounds(0.0f, 5e-4f, 0.0f, 5e-4f, 0.1f, 100.0f);
+    const auto proj = cam.getProjectionMatrix();
+    EXPECT_NEAR(proj[0][0], 4000.0f, 0.5f);
+    EXPECT_NEAR(std::abs(proj[1][1]), 4000.0f, 0.5f);
+}

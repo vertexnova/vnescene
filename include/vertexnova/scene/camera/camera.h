@@ -30,6 +30,9 @@ namespace vne::scene {
  *
  * Defines view and projection matrix handling, pose (quaternion-native with
  * derived target / stored up hint), and active/name state.
+ *
+ * @warning Not thread-safe. Const matrix getters refresh cached matrices, so even concurrent reads need external
+ *          synchronization unless updateMatrices() was called after the last change.
  */
 class VNE_SCENE_API ICamera {
    public:
@@ -37,7 +40,10 @@ class VNE_SCENE_API ICamera {
 
     /** @brief Get camera position in world space. */
     [[nodiscard]] virtual vne::math::Vec3f getPosition() const noexcept = 0;
-    /** @brief Set camera position (orientation unchanged; derived target moves with the eye). */
+    /**
+     * @brief Set camera position (orientation unchanged; derived target moves with the eye).
+     * @note setTarget() followed by setPosition() leaves the camera rotated; use lookAt() to change both.
+     */
     virtual void setPosition(const vne::math::Vec3f& position) noexcept = 0;
     /** @brief Get look-at target point (derived from orientation and look distance). */
     [[nodiscard]] virtual vne::math::Vec3f getTarget() const noexcept = 0;
@@ -90,7 +96,7 @@ class VNE_SCENE_API ICamera {
     [[nodiscard]] virtual float getWidth() const noexcept = 0;
     /** @brief Get viewport/frustum height (0 if N/A). */
     [[nodiscard]] virtual float getHeight() const noexcept = 0;
-    /** @brief Resize viewport or frustum bounds; recomputes aspect ratio / ortho bounds. */
+    /** @brief Resize viewport (perspective: aspect ratio) or frustum bounds (ortho: world units, centered). */
     virtual void resize(float width, float height) noexcept = 0;
 
     /**
@@ -134,7 +140,13 @@ class VNE_SCENE_API ICamera {
     [[nodiscard]] virtual CameraType getCameraType() const noexcept = 0;
     /** @brief Get graphics API used for view/projection matrices (OpenGL, Vulkan, Metal, etc.). */
     [[nodiscard]] virtual vne::math::GraphicsApi getGraphicsApi() const noexcept = 0;
-    /** @brief Set graphics API; view and projection are rebuilt for the chosen backend. */
+    /**
+     * @brief Set graphics API; selects the clip-space depth range and screen origin.
+     *
+     * World and view space are right-handed (+Y up, looking along -Z) and NDC is +Y up for every API, so the view
+     * matrix never changes. OpenGL projects to depth [-1,1], all other APIs to [0,1].
+     * @note Vulkan NDC is +Y down: render with a negative viewport height (as vnerhi does) or flip Y yourself.
+     */
     virtual void setGraphicsApi(vne::math::GraphicsApi api) noexcept = 0;
 
     /** @brief Pack camera data for GPU (view, proj, viewProj, position, near/far, viewport, basis dirs). */

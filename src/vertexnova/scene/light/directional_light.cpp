@@ -14,7 +14,8 @@
 #include <vertexnova/math/core/constants.h>
 #include <vertexnova/math/core/core.h>
 #include <algorithm>
-#include <cmath>
+#include <bit>
+#include <utility>
 
 namespace vne::scene {
 
@@ -22,21 +23,24 @@ using namespace vne::math;
 
 namespace {
 CREATE_VNE_LOGGER_CATEGORY("vnescene.directional_light")
-}  // namespace
 
-static Vec3f normalizeSafe(const Vec3f& v) noexcept {
-    float len = v.length();
-    if (len <= kFloatEpsilon) {
+/** Unit vector along @p v; straight down (with a warning) when @p v is too short to have a direction. */
+[[nodiscard]] Vec3f toUnitDirection(const Vec3f& v) noexcept {
+    const float length = v.length();
+    if (length <= kFloatEpsilon) {
         VNE_LOG_WARN << "DirectionalLight: near-zero direction vector, falling back to (0,-1,0)";
-        return {0.0f, -1.0f, 0.0f};
+        return Vec3f::down();
     }
-    return v / len;
+    // Not normalized(): its larger epsilon would turn a short but valid direction into zero.
+    return v / length;
 }
 
+}  // namespace
+
 DirectionalLight::DirectionalLight(const Vec3f& direction, const Vec3f& color, float intensity, std::string name)
-    : direction_(normalizeSafe(direction))
+    : direction_(toUnitDirection(direction))
     , color_(color)
-    , intensity_(intensity)
+    , intensity_(std::max(0.0f, intensity))
     , name_(std::move(name))
     , enabled_(true) {
     VNE_LOG_INFO << "DirectionalLight \"" << name_ << "\" created";
@@ -65,7 +69,7 @@ Vec3f DirectionalLight::getDirection() const noexcept {
     return direction_;
 }
 void DirectionalLight::setDirection(const Vec3f& direction) noexcept {
-    direction_ = normalizeSafe(direction);
+    direction_ = toUnitDirection(direction);
 }
 bool DirectionalLight::isEnabled() const noexcept {
     return enabled_;
@@ -83,23 +87,27 @@ void DirectionalLight::update([[maybe_unused]] double delta_time) noexcept {}
 
 LightGpu DirectionalLight::toGpu() const noexcept {
     LightGpu out{};
-    out.color_intensity = Float4{color_.x(), color_.y(), color_.z(), std::max(0.0f, intensity_)};
+    out.color_intensity = Float4{color_.x(), color_.y(), color_.z(), intensity_};
     out.position_range = Float4{0.0f, 0.0f, 0.0f, 0.0f};
     out.direction_inner_cos = Float4{direction_.x(), direction_.y(), direction_.z(), 0.0f};
     out.misc = Float4{1.0f, enabled_ ? 1.0f : 0.0f, 0.0f, 0.0f};
     return out;
 }
 
+void DirectionalLight::setShadowSettings(const ShadowSettings& settings) noexcept {
+    shadow_ = settings;
+    // Apply the same limits as the individual setters.
+    setShadowMapSize(settings.resolution);
+    setShadowBias(settings.bias);
+    setShadowFarPlane(settings.far_plane);
+}
 void DirectionalLight::setShadowCasting(bool shadow_casting) noexcept {
     shadow_.enabled = shadow_casting;
 }
 void DirectionalLight::setShadowMapSize(uint32_t size) noexcept {
-    // Round up to next power of 2; cap at 2^31 to avoid overflow in the shift loop.
-    constexpr unsigned int kMaxShadowResolutionShift = 31;
-    uint32_t p2 = 1;
-    while (p2 < size && p2 < (1u << kMaxShadowResolutionShift))
-        p2 <<= 1;
-    shadow_.resolution = p2;
+    // Round up to next power of 2; cap at 2^31, the largest one a uint32_t can hold.
+    constexpr uint32_t kMaxShadowResolution = 1u << 31;
+    shadow_.resolution = std::bit_ceil(std::min(size, kMaxShadowResolution));
 }
 void DirectionalLight::setShadowBias(float bias) noexcept {
     shadow_.bias = std::max(0.0f, bias);

@@ -32,6 +32,9 @@ namespace vne::scene {
  */
 class VNE_SCENE_API PerspectiveCamera : public ICamera, protected CameraBase {
    public:
+    /** Smallest near-plane distance; smaller values are clamped to it. */
+    static constexpr float kMinNearPlane = 0.001f;
+
     /**
      * @brief Construct from FOV and aspect ratio.
      * @param fov Field of view in degrees (e.g. vertical).
@@ -130,7 +133,7 @@ class VNE_SCENE_API PerspectiveCamera : public ICamera, protected CameraBase {
     [[nodiscard]] CameraType getCameraType() const noexcept override { return CameraType::ePerspective; }
     /** @brief Get graphics API for view/projection. */
     [[nodiscard]] vne::math::GraphicsApi getGraphicsApi() const noexcept override { return graphics_api_; }
-    /** @brief Set graphics API; marks matrices dirty so they are rebuilt. */
+    /** @brief Set graphics API; the projection is rebuilt for its depth range (see ICamera::setGraphicsApi). */
     void setGraphicsApi(vne::math::GraphicsApi api) noexcept override;
     /** @brief Pack as CameraGpu for GPU. */
     [[nodiscard]] CameraGpu toGpu() const noexcept override;
@@ -162,10 +165,10 @@ class VNE_SCENE_API PerspectiveCamera : public ICamera, protected CameraBase {
     void moveUp(float distance) noexcept;
 
    private:
-    /** @brief Non-virtual implementation to avoid virtual call during construction. */
-    void updateViewMatrixImpl() noexcept;
-    /** @brief Non-virtual implementation to avoid virtual call during construction. */
-    void updateProjectionMatrixImpl() noexcept;
+    // Non-virtual so constructors can call them; const because they only refresh the mutable matrix caches.
+    void updateViewMatrixImpl() const noexcept;
+    void updateProjectionMatrixImpl() const noexcept;
+    void updateMatricesImpl() const noexcept;
 
     float fov_ = 60.0f;                  //!< Field of view in degrees.
     float aspect_ratio_ = 16.0f / 9.0f;  //!< Viewport aspect ratio (width / height).

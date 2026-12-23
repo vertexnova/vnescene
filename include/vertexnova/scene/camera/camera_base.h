@@ -76,9 +76,10 @@ class VNE_SCENE_API CameraBase {
     [[nodiscard]] static vne::math::Quatf orientationFromPosBack(
         vne::math::Vec3f back_unit,
         vne::math::Vec3f up_hint,
-        const vne::math::Vec3f& fallback_up = vne::math::Vec3f(0.0f, 1.0f, 0.0f)) noexcept;
+        const vne::math::Vec3f& fallback_up = vne::math::Vec3f::up()) noexcept;
 
-    [[nodiscard]] vne::math::Mat4f viewFromQuaternion(vne::math::GraphicsApi api, float scene_scale) const noexcept;
+    /** @brief Right-handed view matrix (the same for every graphics API) with scene scale applied. */
+    [[nodiscard]] vne::math::Mat4f viewFromQuaternion(float scene_scale) const noexcept;
 
     void setTargetImpl(const vne::math::Vec3f& target) noexcept;
     void setUpImpl(const vne::math::Vec3f& up) noexcept;
@@ -118,7 +119,7 @@ class VNE_SCENE_API CameraBase {
 
     std::string name_;    //!< Camera name.
     bool active_ = true;  //!< Whether this camera is active for rendering.
-    vne::math::GraphicsApi graphics_api_{vne::math::GraphicsApi::eOpenGL};  //!< Backend for view/projection.
+    vne::math::GraphicsApi graphics_api_{vne::math::GraphicsApi::eOpenGL};  //!< Backend (projection depth range).
     float scene_scale_ = 1.0f;  //!< XY zoom factor baked into the view (see composeViewWithSceneScale).
 
     mutable vne::math::Mat4f view_matrix_{vne::math::Mat4f::identity()};        //!< Cached view matrix.

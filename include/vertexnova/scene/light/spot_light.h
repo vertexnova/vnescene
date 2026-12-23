@@ -25,6 +25,9 @@ namespace vne::scene {
 /**
  * @class SpotLight
  * @brief Spot light: position, direction, inner/outer cone angles (degrees), and range.
+ *
+ * Cone angles are half-angles measured from the light axis (a 30 degree outer angle is a 60 degree wide cone),
+ * clamped to [0, 89.9].
  */
 class VNE_SCENE_API SpotLight : public ILight {
    public:

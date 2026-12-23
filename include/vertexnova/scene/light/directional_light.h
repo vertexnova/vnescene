@@ -77,11 +77,8 @@ class VNE_SCENE_API DirectionalLight : public ILight {
     [[nodiscard]] LightGpu toGpu() const noexcept override;
 
     [[nodiscard]] const ShadowSettings& getShadowSettings() const noexcept override { return shadow_; }
-    void setShadowSettings(const ShadowSettings& settings) noexcept override {
-        shadow_ = settings;
-        // Apply same power-of-2 rounding as setShadowMapSize() for resolution.
-        setShadowMapSize(settings.resolution);
-    }
+    /** @brief Set all shadow settings; resolution, bias and far plane are limited like the individual setters. */
+    void setShadowSettings(const ShadowSettings& settings) noexcept override;
 
     /** @brief Whether this light casts shadows. */
     [[nodiscard]] bool isShadowCasting() const noexcept { return shadow_.enabled; }
