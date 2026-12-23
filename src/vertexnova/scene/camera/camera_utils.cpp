@@ -24,41 +24,38 @@ using namespace vne::math;
 namespace {
 
 constexpr float kHalfFovFactor = 0.5f;
+constexpr float kNearMargin = 0.99f;  // Keep the sphere strictly inside the clip planes.
+constexpr float kFarMargin = 1.01f;
 
 CREATE_VNE_LOGGER_CATEGORY("vnescene.camera.utils")
 
 }  // namespace
 
 void fitToAabb(PerspectiveCamera& cam, const Aabb& aabb, float padding) noexcept {
-    Vec3f center = aabb.center();
-    Vec3f half = aabb.halfExtents();
-    float radius = half.length();
-    if (radius <= 0.0f) {
-        VNE_LOG_WARN << "fitToAabb: AABB has zero or negative radius, skipping";
+    const Vec3f center = aabb.center();
+    const float radius = aabb.halfExtents().length();
+    if (radius <= 0.0f || padding <= 0.0f) {
+        VNE_LOG_WARN << "fitToAabb: AABB radius (" << radius << ") and padding (" << padding
+                     << ") must be positive, skipping";
         return;
     }
 
-    float v_fov_rad = degToRad(cam.getFieldOfView());
-    float tan_half = std::tan(v_fov_rad * kHalfFovFactor);
-    if (tan_half <= 0.0f) {
-        VNE_LOG_WARN << "fitToAabb: zero or negative FOV tangent (fov=" << cam.getFieldOfView() << "deg), skipping";
-        return;
-    }
+    // Scene scale multiplies view-space XY, which narrows the visible angle. The narrower of the vertical and
+    // horizontal half-angles decides; a sphere touches the frustum sides at radius / sin(half_angle).
+    const float tan_vertical = std::tan(degToRad(cam.getFieldOfView()) * kHalfFovFactor) / cam.getSceneScale();
+    const float tan_horizontal = tan_vertical * cam.getAspectRatio();
+    const float half_angle = std::atan(std::min(tan_vertical, tan_horizontal));
+    const float distance = (radius * padding) / std::sin(half_angle);
 
-    float distance = (radius * padding) / tan_half;
+    const Vec3f from_center = cam.getPosition() - center;
+    const Vec3f direction = from_center.isZero() ? -cam.getForwardDir() : from_center.normalized();
+    cam.lookAt(center + direction * distance, center, cam.getUp());
 
-    Vec3f from_cam = cam.getPosition() - center;
-    float len = from_cam.length();
-    Vec3f direction = (len > kEpsilon<float>) ? from_cam.normalized() : Vec3f(0.0f, 0.0f, 1.0f);
-
-    Vec3f new_position = center + direction * distance;
-    cam.setTarget(center);
-    cam.setPosition(new_position);
-
-    // Ensure the far plane covers the back of the bounding sphere.
-    float required_far = distance + radius;
-    if (required_far > cam.getFarPlane()) {
-        cam.setFarPlane(required_far);
+    // Extend the clip range only where the bounding sphere would be cut.
+    const float required_near = (distance - radius) * kNearMargin;
+    const float required_far = (distance + radius) * kFarMargin;
+    if (required_near < cam.getNearPlane() || required_far > cam.getFarPlane()) {
+        cam.setClipPlanes(std::min(cam.getNearPlane(), required_near), std::max(cam.getFarPlane(), required_far));
     }
 }
 

@@ -162,3 +162,30 @@ TEST(SceneState, AddLight_NullIgnored) {
     state.addLight(nullptr);
     EXPECT_EQ(state.getLightCount(), 0u);
 }
+
+TEST(SceneState, SetMaxLights_BelowCurrentCount_KeepsNewest) {
+    SceneState state;
+    auto a = std::make_shared<AmbientLight>(Vec3f(1, 0, 0), 0.5f, "A");
+    auto b = std::make_shared<AmbientLight>(Vec3f(0, 1, 0), 0.5f, "B");
+    auto c = std::make_shared<AmbientLight>(Vec3f(0, 0, 1), 0.5f, "C");
+    state.addLight(a);
+    state.addLight(b);
+    state.addLight(c);
+
+    state.setMaxLights(2);
+    ASSERT_EQ(state.getLightCount(), 2u);
+    EXPECT_EQ(state.getLights()[0], b);
+    EXPECT_EQ(state.getLights()[1], c);
+}
+
+TEST(SceneState, RemoveLight_DuplicateEntries_RemovesOneAtATime) {
+    SceneState state;
+    auto a = std::make_shared<AmbientLight>(Vec3f(1, 0, 0), 0.5f, "A");
+    state.addLight(a);
+    state.addLight(a);
+    EXPECT_EQ(state.getLightCount(), 2u);
+    EXPECT_TRUE(state.removeLight(a));
+    EXPECT_EQ(state.getLightCount(), 1u);
+    EXPECT_TRUE(state.removeLight(a));
+    EXPECT_FALSE(state.removeLight(a));
+}

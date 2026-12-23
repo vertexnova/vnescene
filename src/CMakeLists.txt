@@ -74,18 +74,26 @@ endif()
 
 target_link_libraries(vnescene
     PUBLIC
-        vne::scene::Warnings
         vne::scene::BuildSettings
     ${_VNE_SCENE_INTERNAL_DEP_SCOPE}
         vne::math
     PRIVATE
+        vne::scene::Warnings
         Threads::Threads
 )
 
-# Standalone shared: no transitive link to vnemath, but scene headers still pull in math includes.
+# Standalone shared: no transitive link to vnemath, but scene headers still include math headers,
+# so pass on the include directories and definitions that vnemath publishes.
 if(VNE_SCENE_STANDALONE_INSTALL AND VNE_SCENE_LIB_TYPE STREQUAL "shared" AND TARGET vne::math)
     target_include_directories(vnescene SYSTEM PUBLIC
         $<BUILD_INTERFACE:$<TARGET_PROPERTY:vne::math,INTERFACE_INCLUDE_DIRECTORIES>>)
+    target_compile_definitions(vnescene
+        PUBLIC $<BUILD_INTERFACE:$<TARGET_PROPERTY:vne::math,INTERFACE_COMPILE_DEFINITIONS>>
+        INTERFACE VNE_MATH_DLL
+    )
+    # Bundle all of vnemath, not only the functions vnescene calls itself: inline functions in the
+    # scene headers (screenToWorldRay, buildFrustum, ...) call vnemath from the consumer's code.
+    target_sources(vnescene PRIVATE $<TARGET_OBJECTS:vne::math>)
 endif()
 
 if(TARGET vne::common)
@@ -106,6 +114,15 @@ if(_lib_type STREQUAL "SHARED")
     # C4251: non-exported types (vnemath Vec/Mat, std::string, etc.) in exported class members; expected for DLL.
     if(MSVC)
         target_compile_options(vnescene PRIVATE /wd4251)
+    endif()
+endif()
+
+# Installed shared builds: find libvnemath and libvnelogging in the same directory as libvnescene.
+if(_lib_type STREQUAL "SHARED" AND NOT VNE_SCENE_STANDALONE_INSTALL AND NOT DEFINED CMAKE_INSTALL_RPATH)
+    if(APPLE)
+        set_target_properties(vnescene PROPERTIES INSTALL_RPATH "@loader_path")
+    elseif(UNIX)
+        set_target_properties(vnescene PROPERTIES INSTALL_RPATH "$ORIGIN")
     endif()
 endif()
 

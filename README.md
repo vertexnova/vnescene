@@ -30,7 +30,7 @@ VneScene is a C++20 library offering:
 - **SceneState**: One active camera plus a list of lights (with optional max count); suitable for sandbox and viewer use cases.
 - **Handles**: Type-safe generational handles (`CameraId`, `LightId`) for identity.
 
-It depends on **vnemath** for matrices, vectors, and rays. The example programs optionally use **vnelogging** for console output.
+It depends on **vnemath** for matrices, vectors, and rays, and on **vnelogging** for diagnostics.
 
 ## Features
 
@@ -46,7 +46,7 @@ It depends on **vnemath** for matrices, vectors, and rays. The example programs 
 
 ```bash
 git submodule add https://github.com/vertexnova/vnescene.git external/vnescene
-# Ensure vnemath (and optionally vnelogging) are available as dependencies.
+# Ensure vnemath and vnelogging are available as dependencies.
 ```
 
 In your `CMakeLists.txt`:
@@ -79,15 +79,17 @@ cmake --build build
 sudo cmake --install build
 ```
 
-In your `CMakeLists.txt` (ensure [vnemath](https://github.com/vertexnova/vnemath) is installed first):
+This also installs vnemath and vnelogging, which vnescene links to. To get one self-contained shared library instead, add `-DVNE_SCENE_STANDALONE_INSTALL=ON`: both are then built into `libvnescene`. The desktop and Android release downloads use this layout. It is not available for static builds or on the web, where CMake builds static archives.
+
+In your `CMakeLists.txt`, for either layout:
 
 ```cmake
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_PREFIX_PATH}/lib/cmake/VneScene")
+list(APPEND CMAKE_MODULE_PATH "/usr/local/lib/cmake/VneScene")
 find_package(VneScene REQUIRED)
 target_link_libraries(your_target PRIVATE vne::scene)
 ```
 
-Configure with `-DCMAKE_PREFIX_PATH=/usr/local` (or your install prefix) so the Find module is discovered.
+Replace `/usr/local` with your install prefix, and configure with `-DCMAKE_PREFIX_PATH=<your prefix>` so the headers and libraries are found.
 
 ## Building
 
@@ -109,8 +111,8 @@ cmake --build build
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `VNE_SCENE_TESTS` | `ON` | Build the test suite |
-| `VNE_SCENE_EXAMPLES` | `OFF` | Build example applications |
+| `VNE_SCENE_TESTS` | `ON` (top-level) | Build the test suite |
+| `VNE_SCENE_EXAMPLES` | `OFF` (`ON` with the dev preset) | Build example applications |
 | `VNE_SCENE_DEV` | `ON` (top-level) | Dev preset: tests and examples ON |
 | `VNE_SCENE_CI` | `OFF` | CI preset: tests ON, examples OFF |
 | `ENABLE_DOXYGEN` | `OFF` | Build API documentation (Doxygen) |
@@ -128,7 +130,7 @@ int main() {
 
     auto cam = CameraFactory::createPerspective(
         PerspectiveCameraParameters(60.0f, 16.0f / 9.0f, 0.1f, 100.0f));
-    cam->setPosition(Vec3f(0.0f, 2.0f, 5.0f));
+    cam->lookAt(Vec3f(0.0f, 2.0f, 5.0f), Vec3f(0.0f, 0.0f, 0.0f), Vec3f(0.0f, 1.0f, 0.0f));
 
     SceneState state;
     state.setActiveCamera(cam);
@@ -178,7 +180,7 @@ Build with `-DVNE_SCENE_EXAMPLES=ON` or use the dev preset (`-DVNE_SCENE_DEV=ON`
 - C++20
 - CMake 3.19+
 - [vnemath](https://github.com/vertexnova/vnemath) (required)
-- vnelogging (optional; for examples)
+- [vnelogging](https://github.com/vertexnova/vnelogging) (required)
 
 ## License
 

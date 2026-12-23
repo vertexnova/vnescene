@@ -79,6 +79,7 @@ target_link_libraries(vnescene_tests
     PRIVATE
         ${GTEST_LIBRARIES}
         vne::scene
+        vne::scene::Warnings
 )
 
 # Suppress C4251 when tests include vnescene DLL headers: exported classes have members

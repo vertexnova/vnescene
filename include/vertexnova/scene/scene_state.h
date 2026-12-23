@@ -21,6 +21,7 @@
 #include "vertexnova/scene/export.h"
 #include "vertexnova/scene/camera/camera.h"
 #include "vertexnova/scene/light/light.h"
+#include <cstddef>
 #include <memory>
 #include <vector>
 
@@ -34,7 +35,10 @@ namespace vne::scene {
  * - setActiveCamera / getActiveCamera
  * - addLight / removeLight / getLights
  * - Optional: clamp to max N lights (selection policy)
- * - Optional: environment settings (see environment.h)
+ *
+ * Environment settings are separate; keep an Environment (see environment.h) next to this object.
+ *
+ * @warning Not thread-safe; synchronize externally when modifying from several threads.
  */
 class VNE_SCENE_API SceneState {
    public:
@@ -50,7 +54,7 @@ class VNE_SCENE_API SceneState {
     SceneState& operator=(SceneState&&) noexcept = default;
 
     // --- Active camera ---
-    /** @brief Set the active camera (may be null). */
+    /** @brief Set the active camera (may be null). Does not change ICamera::isActive() on any camera. */
     void setActiveCamera(CameraPtr camera) noexcept;
     /** @brief Get the active camera (may be null). */
     [[nodiscard]] CameraPtr getActiveCamera() const noexcept;
@@ -58,7 +62,10 @@ class VNE_SCENE_API SceneState {
     [[nodiscard]] bool hasActiveCamera() const noexcept;
 
     // --- Lights ---
-    /** @brief Add a light. If max_lights_ is set, may drop oldest beyond limit. */
+    /**
+     * @brief Add a light; null is ignored. If a light limit is set, the oldest lights beyond it are dropped.
+     * @note Lights are not deduplicated: adding the same light twice stores it twice.
+     */
     void addLight(LightPtr light);
     /** @brief Remove first occurrence of this light (by pointer). */
     bool removeLight(const LightPtr& light);
@@ -67,19 +74,22 @@ class VNE_SCENE_API SceneState {
     /** @brief All lights (up to max_lights_ if set). */
     [[nodiscard]] const std::vector<LightPtr>& getLights() const noexcept;
     /** @brief Number of lights currently stored. */
-    [[nodiscard]] size_t getLightCount() const noexcept;
+    [[nodiscard]] std::size_t getLightCount() const noexcept;
 
     // --- Light selection policy (optional) ---
     /** @brief Set max number of lights (0 = no limit). Excess lights are removed (FIFO); only up to max_lights are
      * kept. */
-    void setMaxLights(size_t max_lights) noexcept;
+    void setMaxLights(std::size_t max_lights) noexcept;
     /** @brief Get max lights (0 = no limit). */
-    [[nodiscard]] size_t getMaxLights() const noexcept { return max_lights_; }
+    [[nodiscard]] std::size_t getMaxLights() const noexcept { return max_lights_; }
 
    private:
+    /** @brief Drop the oldest lights beyond max_lights_ (no-op when unlimited). */
+    void trimToMaxLights() noexcept;
+
     CameraPtr active_camera_;
     std::vector<LightPtr> lights_;
-    size_t max_lights_ = 0;  // 0 = no clamp
+    std::size_t max_lights_ = 0;  // 0 = no clamp
 };
 
 }  // namespace vne::scene

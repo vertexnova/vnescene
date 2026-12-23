@@ -3,11 +3,12 @@
 ## What it covers
 
 - `setGraphicsApi` **OpenGL** vs **Vulkan**
-- **Projection matrix** Y scale (`proj[1][1]`) differs in sign between APIs (NDC convention)
+- **NDC depth range** differs between APIs: the near plane maps to -1 (OpenGL) or 0 (Vulkan)
+- The Y scale (`proj[1][1]`) is the same: a Vulkan renderer handles Y-down NDC with a negative viewport height
 
 ## Purpose
 
-Regression guard for backend-specific projection. The example asserts OpenGL and Vulkan Y scales have **opposite signs**.
+Regression guard for backend-specific projection. The example asserts the near-plane depth of each API and that the Y scales are **equal**.
 
 ## Build and run
 

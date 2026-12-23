@@ -16,6 +16,8 @@
 #include <vertexnova/math/projection_utils.h>
 
 #include <algorithm>
+#include <cmath>
+#include <utility>
 
 namespace vne::scene {
 
@@ -29,6 +31,14 @@ constexpr float kMinSceneScale = 1e-4f;
 constexpr float kMinDimension = 1e-3f;  // Minimum width/height to avoid degenerate projection.
 
 CREATE_VNE_LOGGER_CATEGORY("vnescene.orthographic_camera");
+
+/** Upper bound to project with: @p high, moved off @p low when the extent would be (nearly) zero. */
+[[nodiscard]] float separatedBound(float low, float high) noexcept {
+    // Relative term keeps the offset representable for bounds far from the origin.
+    constexpr float kRelativeExtent = 1e-6f;
+    const float min_extent = std::max(kMinDimension, std::abs(low) * kRelativeExtent);
+    return (std::abs(high - low) < min_extent) ? low + min_extent : high;
+}
 
 }  // namespace
 
@@ -51,10 +61,10 @@ OrthographicCamera::OrthographicCamera(
 
 OrthographicCamera::OrthographicCamera(float width, float height, float near_plane, float far_plane, std::string name)
     : CameraBase(std::move(name))
-    , left_(-width * kHalf)
-    , right_(width * kHalf)
-    , bottom_(-height * kHalf)
-    , top_(height * kHalf)
+    , left_(-std::max(kMinDimension, width) * kHalf)
+    , right_(std::max(kMinDimension, width) * kHalf)
+    , bottom_(-std::max(kMinDimension, height) * kHalf)
+    , top_(std::max(kMinDimension, height) * kHalf)
     , near_plane_(near_plane)
     , far_plane_(std::max(near_plane + kMinFarPlaneOffset, far_plane)) {
     updateViewMatrixImpl();
@@ -116,13 +126,13 @@ Vec3f OrthographicCamera::getUpDir() const noexcept {
 
 Mat4f OrthographicCamera::getViewMatrix() const noexcept {
     if (view_matrix_dirty_) {
-        const_cast<OrthographicCamera*>(this)->updateViewMatrix();
+        updateViewMatrixImpl();
     }
     return view_matrix_;
 }
 
-void OrthographicCamera::updateViewMatrixImpl() noexcept {
-    view_matrix_ = viewFromQuaternion(graphics_api_, scene_scale_);
+void OrthographicCamera::updateViewMatrixImpl() const noexcept {
+    view_matrix_ = viewFromQuaternion(scene_scale_);
     view_matrix_dirty_ = false;
     vp_matrix_dirty_ = true;
 }
@@ -133,13 +143,19 @@ void OrthographicCamera::updateViewMatrix() noexcept {
 
 Mat4f OrthographicCamera::getProjectionMatrix() const noexcept {
     if (projection_matrix_dirty_) {
-        const_cast<OrthographicCamera*>(this)->updateProjectionMatrix();
+        updateProjectionMatrixImpl();
     }
     return projection_matrix_;
 }
 
-void OrthographicCamera::updateProjectionMatrixImpl() noexcept {
-    projection_matrix_ = Mat4f::ortho(left_, right_, bottom_, top_, near_plane_, far_plane_, graphics_api_);
+void OrthographicCamera::updateProjectionMatrixImpl() const noexcept {
+    // Bounds may touch while they are being edited one at a time; never build a singular matrix.
+    const float right = separatedBound(left_, right_);
+    const float top = separatedBound(bottom_, top_);
+    // Right-handed for every API, matching the view matrix; only the depth range is API-specific.
+    projection_matrix_ = (getClipSpaceDepth(graphics_api_) == ClipSpaceDepth::eZeroToOne)
+                             ? Mat4f::orthoRH_ZO(left_, right, bottom_, top, near_plane_, far_plane_)
+                             : Mat4f::orthoRH_NO(left_, right, bottom_, top, near_plane_, far_plane_);
     projection_matrix_dirty_ = false;
     vp_matrix_dirty_ = true;
 }
@@ -151,19 +167,23 @@ void OrthographicCamera::updateProjectionMatrix() noexcept {
 void OrthographicCamera::setGraphicsApi(GraphicsApi api) noexcept {
     if (graphics_api_ != api) {
         graphics_api_ = api;
-        view_matrix_dirty_ = true;
+        // The view is right-handed for every API; only the projection depth range differs.
         projection_matrix_dirty_ = true;
     }
 }
 
 Mat4f OrthographicCamera::getViewProjectionMatrix() const noexcept {
     if (view_matrix_dirty_ || projection_matrix_dirty_ || vp_matrix_dirty_) {
-        const_cast<OrthographicCamera*>(this)->updateMatrices();
+        updateMatricesImpl();
     }
     return view_projection_matrix_;
 }
 
 void OrthographicCamera::updateMatrices() noexcept {
+    updateMatricesImpl();
+}
+
+void OrthographicCamera::updateMatricesImpl() const noexcept {
     const bool need_view = view_matrix_dirty_;
     const bool need_projection = projection_matrix_dirty_;
     const bool need_vp_product = vp_matrix_dirty_;

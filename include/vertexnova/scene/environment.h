@@ -32,7 +32,7 @@ namespace vne::scene {
  */
 struct Environment {
     float exposure = 1.0f;                            //!< Exposure (linear scale).
-    float gamma = 2.2f;                               //!< Gamma for tone mapping / output.
+    float gamma = 2.2f;                               //!< Gamma for tone mapping / output; must be > 0 (not validated).
     vne::math::Vec3f clear_color{0.1f, 0.1f, 0.15f};  //!< Background/clear color (RGB).
     float clear_color_opacity = 1.0f;                 //!< Clear color alpha/opacity [0, 1].
 

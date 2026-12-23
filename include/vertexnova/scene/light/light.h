@@ -80,6 +80,8 @@ enum class LightType {
  *
  * Common interface: color, intensity, position/direction (as applicable),
  * enabled state, name, and update. toGpu() packs data for GPU (e.g. std140).
+ *
+ * @warning Not thread-safe; synchronize externally when modifying from several threads.
  */
 class VNE_SCENE_API ILight {
    public:

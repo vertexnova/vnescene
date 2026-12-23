@@ -48,13 +48,11 @@ class VNE_SCENE_API AmbientLight : public ILight {
     /** @brief Set intensity. */
     void setIntensity(float intensity) noexcept override;
     /** @brief Ambient has no position; returns (0,0,0). */
-    [[nodiscard]] vne::math::Vec3f getPosition() const noexcept override { return vne::math::Vec3f(0.0f, 0.0f, 0.0f); }
+    [[nodiscard]] vne::math::Vec3f getPosition() const noexcept override { return vne::math::Vec3f::zero(); }
     /** @brief No-op for ambient. */
     void setPosition([[maybe_unused]] const vne::math::Vec3f& position) noexcept override {}
     /** @brief Ambient has no direction; returns (0,-1,0). */
-    [[nodiscard]] vne::math::Vec3f getDirection() const noexcept override {
-        return vne::math::Vec3f(0.0f, -1.0f, 0.0f);
-    }
+    [[nodiscard]] vne::math::Vec3f getDirection() const noexcept override { return vne::math::Vec3f::down(); }
     /** @brief No-op for ambient. */
     void setDirection([[maybe_unused]] const vne::math::Vec3f& direction) noexcept override {}
     /** @brief Whether the light is enabled. */

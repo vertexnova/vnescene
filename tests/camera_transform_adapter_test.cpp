@@ -139,3 +139,47 @@ TEST(CameraTransformAdapter, OrthographicAndPerspective_BothSupported) {
     syncCameraFromTransformNode(*ortho2, nodeO);
     EXPECT_TRUE(ortho2->getPosition().areSame(ortho->getPosition(), kTolerance));
 }
+
+TEST(CameraTransformAdapter, RoundTrip_PreservesPoseForEveryBackendAndSceneScale) {
+    for (GraphicsApi api : {GraphicsApi::eOpenGL,
+                            GraphicsApi::eVulkan,
+                            GraphicsApi::eMetal,
+                            GraphicsApi::eDirectX,
+                            GraphicsApi::eWebGPU}) {
+        SCOPED_TRACE(static_cast<int>(api));
+        PerspectiveCamera cam(60.0f, 1.0f, 0.1f, 100.0f);
+        cam.setGraphicsApi(api);
+        cam.setSceneScale(2.0f);
+        cam.lookAt(Vec3f(5.0f, 3.0f, 10.0f), Vec3f(0.0f, 1.0f, 0.0f), Vec3f(0.0f, 1.0f, 0.0f));
+        const Vec3f forward = cam.getForwardDir();
+        const Vec3f target = cam.getTarget();
+
+        TransformNode node;
+        syncTransformNodeFromCamera(node, cam);
+        const Mat4f world = node.getModelMatrix();
+        EXPECT_NEAR(Vec3f(world[0][0], world[0][1], world[0][2]).length(), 1.0f, kTolerance)
+            << "scene scale must not leak into the node";
+
+        syncCameraFromTransformNode(cam, node);
+        EXPECT_TRUE(cam.getForwardDir().areSame(forward, 1e-4f));
+        EXPECT_TRUE(cam.getTarget().areSame(target, 1e-3f)) << "look distance (orbit pivot) must be kept";
+    }
+}
+
+TEST(CameraTransformAdapter, SyncNodeFromCamera_WithParent_KeepsWorldPose) {
+    TransformNode parent;
+    parent.setLocalTransform(Mat4f::translate(Vec3f(10.0f, 0.0f, 0.0f)) * Mat4f::rotateY(0.5f));
+    TransformNode child;
+    child.setParent(&parent);
+
+    PerspectiveCamera cam(60.0f, 1.0f, 0.1f, 100.0f);
+    cam.lookAt(Vec3f(1.0f, 2.0f, 3.0f), Vec3f(0.0f, 0.0f, 0.0f), Vec3f(0.0f, 1.0f, 0.0f));
+    syncTransformNodeFromCamera(child, cam);
+
+    EXPECT_TRUE(extractTranslation(child.getModelMatrix()).areSame(Vec3f(1.0f, 2.0f, 3.0f), 1e-4f));
+
+    PerspectiveCamera restored(60.0f, 1.0f, 0.1f, 100.0f);
+    syncCameraFromTransformNode(restored, child);
+    EXPECT_TRUE(restored.getForwardDir().areSame(cam.getForwardDir(), 1e-4f));
+    child.removeFromParent();
+}

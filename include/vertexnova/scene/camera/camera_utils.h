@@ -34,9 +34,17 @@ namespace vne::scene {
  * @brief Build world-space frustum from camera view-projection.
  * @param camera The camera (view and projection taken from it).
  * @return Frustum in world space (extracted from VP = projection * view).
+ *
+ * vnemath extracts planes for [-1,1] clip depth, so [0,1] projections are remapped first.
  */
 [[nodiscard]] inline vne::math::Frustum buildFrustum(const ICamera& camera) noexcept {
     vne::math::Mat4f vp = camera.getViewProjectionMatrix();
+    if (vne::math::getClipSpaceDepth(camera.getGraphicsApi()) == vne::math::ClipSpaceDepth::eZeroToOne) {
+        vne::math::Mat4f zero_to_one_to_symmetric = vne::math::Mat4f::identity();
+        zero_to_one_to_symmetric[2][2] = 2.0f;  // z' = 2z - w
+        zero_to_one_to_symmetric[3][2] = -1.0f;
+        vp = zero_to_one_to_symmetric * vp;
+    }
     vne::math::Frustum f;
     f.extractFromMatrix(vp);
     return f;
@@ -50,7 +58,8 @@ namespace vne::scene {
  * @param viewport_width Viewport width in pixels.
  * @param viewport_height Viewport height in pixels.
  * @param api Graphics API for Y-flip.
- * @return World-space ray from camera through the screen point.
+ * @return World-space ray through the screen point. Perspective rays start at the eye; orthographic rays are
+ *         parallel to the view direction and start on the near plane.
  */
 [[nodiscard]] inline vne::math::Ray screenToWorldRay(const ICamera& camera,
                                                      float x_px,
@@ -61,6 +70,11 @@ namespace vne::scene {
     vne::math::Mat4f vp = camera.getViewProjectionMatrix();
     vne::math::Mat4f inv_vp = vp.inverse();
     vne::math::Viewport vp_port(viewport_width, viewport_height);
+    if (camera.getCameraType() == CameraType::eOrthographic) {
+        const vne::math::Vec3f origin =
+            vne::math::unproject(vne::math::Vec3f(x_px, y_px, vp_port.z_near), inv_vp, vp_port, api);
+        return vne::math::Ray(origin, camera.getForwardDir());
+    }
     return vne::math::screenToWorldRay(vne::math::Vec2f(x_px, y_px), inv_vp, vp_port, camera.getPosition(), api);
 }
 
@@ -72,10 +86,13 @@ namespace vne::scene {
 
 /**
  * @brief Fit a perspective camera to fully contain an AABB with padding.
- * Places camera so the AABB is in view; adjusts distance and optional FOV to fit.
- * @param cam The perspective camera to modify (position, target, optionally FOV).
+ *
+ * Keeps the viewing side and looks at the AABB center (the new target) from a distance at which the bounding sphere
+ * fits both the vertical and horizontal field of view, including scene scale. FOV is unchanged; the near and far
+ * planes are extended only when they would clip the sphere.
+ * @param cam The perspective camera to modify (position, target, clip planes).
  * @param aabb World-space AABB to frame.
- * @param padding Scale factor around the AABB (e.g. 1.1f = 10% margin).
+ * @param padding Scale factor around the AABB, > 0 (e.g. 1.1f = 10% margin).
  */
 VNE_SCENE_API void fitToAabb(PerspectiveCamera& cam, const vne::math::Aabb& aabb, float padding = 1.1f) noexcept;
 

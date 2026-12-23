@@ -8,11 +8,11 @@ if(NOT TARGET vnescene)
 endif()
 
 #------------------------------------------------------------------------------
-# Register one example: main.cpp + extra sources; link vne::scene; include ../ for common/
+# Register one example: main.cpp + extra sources; link vne::scene, and vne::logging for common/
 #------------------------------------------------------------------------------
 macro(vne_add_example target_name)
     add_executable(${target_name} main.cpp ${ARGN})
-    target_link_libraries(${target_name} PRIVATE vne::scene)
+    target_link_libraries(${target_name} PRIVATE vne::scene vne::logging vne::scene::Warnings)
     target_include_directories(${target_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
     set_target_properties(${target_name} PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/examples"

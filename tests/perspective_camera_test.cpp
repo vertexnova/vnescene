@@ -36,6 +36,14 @@ PerspectiveCamera makePerspective(float fov = 60.0f,
     return PerspectiveCamera(fov, width, height, near_plane, far_plane);
 }
 
+void expectFinite(const Mat4f& m) {
+    for (std::size_t c = 0; c < 4; ++c) {
+        for (std::size_t r = 0; r < 4; ++r) {
+            EXPECT_TRUE(std::isfinite(m[c][r])) << "element [" << c << "][" << r << "]";
+        }
+    }
+}
+
 }  // namespace
 
 //==============================================================================
@@ -326,4 +334,30 @@ TEST(PerspectiveCameraTest, ToGpu_ViewProjectionMatchesProductOfViewAndProjectio
                 << "CameraGpu VP[" << c << "][" << r << "] inconsistent with P*V";
         }
     }
+}
+
+//==============================================================================
+// Degenerate construction / resize
+//==============================================================================
+
+TEST(PerspectiveCameraTest, Construct_InvalidParameters_AreClamped) {
+    PerspectiveCamera cam(0.0f, 0.0f, 0.0f, 0.0f);
+    EXPECT_FLOAT_EQ(cam.getFieldOfView(), 1.0f);
+    EXPECT_GT(cam.getAspectRatio(), 0.0f);
+    EXPECT_GT(cam.getNearPlane(), 0.0f);
+    EXPECT_GT(cam.getFarPlane(), cam.getNearPlane());
+    expectFinite(cam.getProjectionMatrix());
+
+    PerspectiveCamera sized(200.0f, 0.0f, 600.0f, 1.0f, 0.5f);
+    EXPECT_FLOAT_EQ(sized.getFieldOfView(), 179.0f);
+    EXPECT_GT(sized.getFarPlane(), sized.getNearPlane());
+    expectFinite(sized.getProjectionMatrix());
+}
+
+TEST(PerspectiveCameraTest, Resize_ZeroWidth_KeepsAspectRatio) {
+    PerspectiveCamera cam = makePerspective();
+    const float aspect_before = cam.getAspectRatio();
+    cam.resize(0.0f, 600.0f);
+    EXPECT_EQ(cam.getAspectRatio(), aspect_before);
+    expectFinite(cam.getProjectionMatrix());
 }

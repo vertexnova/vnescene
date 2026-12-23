@@ -35,9 +35,7 @@ std::shared_ptr<PerspectiveCamera> CameraFactory::createPerspective(
                                                      params.far_plane,
                                                      params.name);
     }
-    camera->setPosition(params.position);
-    camera->setTarget(params.target);
-    camera->setUp(params.up);
+    camera->lookAt(params.position, params.target, params.up);
     camera->updateMatrices();
     VNE_LOG_INFO << "CameraFactory: PerspectiveCamera \"" << params.name << "\" created";
     return camera;
@@ -52,9 +50,7 @@ std::shared_ptr<OrthographicCamera> CameraFactory::createOrthographic(
                                                        params.near_plane,
                                                        params.far_plane,
                                                        params.name);
-    camera->setPosition(params.position);
-    camera->setTarget(params.target);
-    camera->setUp(params.up);
+    camera->lookAt(params.position, params.target, params.up);
     camera->updateMatrices();
     VNE_LOG_INFO << "CameraFactory: OrthographicCamera \"" << params.name << "\" created";
     return camera;

@@ -72,10 +72,11 @@ jobs:
 
   # --------------------------------------------------------------------
   # Stage 2: Build and publish artifacts (only when a release was created this run).
-  # Same platform matrix as vneio: build/shared/Release (static iOS in
-  # build/static/Release). Uses -DVNE_SCENE_STANDALONE_INSTALL=ON: PIC-static
-  # internal deps are linked into libvnescene; cmake --install stages vnescene-only
-  # (bundled math/common headers, no separate dep libs or FindVneMath packages).
+  # Same platform matrix as vneio: build/shared/Release (static iOS and web in
+  # build/static/Release). Shared platforms use -DVNE_SCENE_STANDALONE_INSTALL=ON:
+  # PIC-static internal deps are linked into libvnescene; cmake --install stages
+  # vnescene-only (bundled math/common headers, no separate dep libs or FindVneMath
+  # packages). Static platforms ship vnemath and vnelogging as separate archives and packages.
   # --------------------------------------------------------------------
   publish:
     name: "Release / publish (${{ matrix.platform }})"
@@ -105,7 +106,7 @@ jobs:
             cpp: ""
           - platform: web-emscripten
             runner: ubuntu-latest
-            build_dir: build/shared/Release
+            build_dir: build/static/Release
             c: ""
             cpp: ""
           - platform: ios-static
@@ -225,9 +226,8 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="$EMSDK/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake" \
             -DCMAKE_BUILD_TYPE=Release \
             -DVNE_SCENE_CI=ON \
-            -DVNE_SCENE_LIB_TYPE=shared \
+            -DVNE_SCENE_LIB_TYPE=static \
             -DVNE_SCENE_TESTS=OFF \
-            -DVNE_SCENE_STANDALONE_INSTALL=ON \
             -DENABLE_IPO=OFF \
             -DCMAKE_INSTALL_PREFIX="$INSTALL_PREFIX"
 

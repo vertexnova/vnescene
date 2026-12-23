@@ -15,36 +15,35 @@
 #include <vertexnova/math/core/core.h>
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace vne::scene {
 
 using namespace vne::math;
 
 namespace {
+
 CREATE_VNE_LOGGER_CATEGORY("vnescene.spot_light");
-}  // namespace
-
-static Vec3f normalizeSafe(const Vec3f& v) noexcept {
-    float len = v.length();
-    if (len <= kFloatEpsilon) {
-        VNE_LOG_WARN << "SpotLight: near-zero direction vector, falling back to (0,-1,0)";
-        return {0.0f, -1.0f, 0.0f};
-    }
-    return v / len;
-}
-
-namespace {
 
 constexpr float kMaxSpotAngleDeg = 89.9f;
 constexpr float kMinRange = 0.001f;
 // LightGpu misc.x: 0=Ambient, 1=Directional, 2=Point, 3=Spot
 constexpr float kLightTypeSpot = 3.0f;
 
-}  // namespace
+/** Unit vector along @p v; straight down (with a warning) when @p v is too short to have a direction. */
+[[nodiscard]] Vec3f toUnitDirection(const Vec3f& v) noexcept {
+    if (v.length() <= kFloatEpsilon) {
+        VNE_LOG_WARN << "SpotLight: near-zero direction vector, falling back to (0,-1,0)";
+        return Vec3f::down();
+    }
+    return v.normalized();
+}
 
-static float clampDeg(float deg) noexcept {
+[[nodiscard]] float clampDeg(float deg) noexcept {
     return std::clamp(deg, 0.0f, kMaxSpotAngleDeg);
 }
+
+}  // namespace
 
 SpotLight::SpotLight(const Vec3f& position,
                      const Vec3f& direction,
@@ -55,7 +54,7 @@ SpotLight::SpotLight(const Vec3f& position,
                      float outer_angle_deg,
                      std::string name)
     : position_(position)
-    , direction_(normalizeSafe(direction))
+    , direction_(toUnitDirection(direction))
     , color_(color)
     , intensity_(std::max(0.0f, intensity))
     , range_(std::max(kMinRange, range))
@@ -71,7 +70,7 @@ void SpotLight::setIntensity(float intensity) noexcept {
     intensity_ = std::max(0.0f, intensity);
 }
 void SpotLight::setDirection(const Vec3f& direction) noexcept {
-    direction_ = normalizeSafe(direction);
+    direction_ = toUnitDirection(direction);
 }
 void SpotLight::setRange(float range) noexcept {
     range_ = std::max(kMinRange, range);
