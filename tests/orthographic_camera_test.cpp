@@ -28,10 +28,10 @@ namespace {
 
 constexpr float kTol = 1e-5f;
 
-OrthographicCamera makeOrtho(float width = 800.0f,
-                             float height = 600.0f,
-                             float near_plane = 0.1f,
-                             float far_plane = 1000.0f) {
+OrthographicCamera createOrtho(float width = 800.0f,
+                               float height = 600.0f,
+                               float near_plane = 0.1f,
+                               float far_plane = 1000.0f) {
     return OrthographicCamera(width, height, near_plane, far_plane);
 }
 
@@ -74,7 +74,7 @@ TEST(OrthographicCameraTest, ConstructFromWidthHeight_EnforcesFarOffsetWhenNearE
 //==============================================================================
 
 TEST(OrthographicCameraTest, Resize_CentersBoundsAndUpdatesWidthHeight) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.resize(400.0f, 300.0f);
     EXPECT_NEAR(cam.getLeft(), -200.0f, kTol);
     EXPECT_NEAR(cam.getRight(), 200.0f, kTol);
@@ -89,7 +89,7 @@ TEST(OrthographicCameraTest, Resize_CentersBoundsAndUpdatesWidthHeight) {
 //==============================================================================
 
 TEST(OrthographicCameraTest, SetBounds_UpdatesAllFrustumPlanes) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.setBounds(-20.0f, 20.0f, -10.0f, 10.0f, 0.5f, 500.0f);
     EXPECT_NEAR(cam.getLeft(), -20.0f, kTol);
     EXPECT_NEAR(cam.getRight(), 20.0f, kTol);
@@ -104,20 +104,20 @@ TEST(OrthographicCameraTest, SetBounds_UpdatesAllFrustumPlanes) {
 //==============================================================================
 
 TEST(OrthographicCameraTest, SetNearPlane_AllowsNegativeValues) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.setNearPlane(-100.0f);
     EXPECT_NEAR(cam.getNearPlane(), -100.0f, kTol);
 }
 
 TEST(OrthographicCameraTest, SetFarPlane_EnforcesOffsetFromNear) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.setNearPlane(1.0f);
     cam.setFarPlane(1.05f);
     EXPECT_GE(cam.getFarPlane(), cam.getNearPlane() + 0.1f);
 }
 
 TEST(OrthographicCameraTest, SetNearPlane_EnforcesMinFarOffsetWhenNearCrossesFar) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.setClipPlanes(0.1f, 0.5f);
     cam.setNearPlane(1.0f);
     EXPECT_NEAR(cam.getNearPlane(), 1.0f, kTol);
@@ -125,7 +125,7 @@ TEST(OrthographicCameraTest, SetNearPlane_EnforcesMinFarOffsetWhenNearCrossesFar
 }
 
 TEST(OrthographicCameraTest, SetClipPlanes_AllowsNegativeNearAndEnforcesFarOffset) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.setClipPlanes(-100.0f, -100.0f);
     EXPECT_NEAR(cam.getNearPlane(), -100.0f, kTol);
     EXPECT_NEAR(cam.getFarPlane(), -99.9f, kTol);
@@ -141,7 +141,7 @@ TEST(OrthographicCameraTest, GetAspectRatio_EqualsWidthOverHeight) {
 }
 
 TEST(OrthographicCameraTest, GetAspectRatio_UpdatesAfterResize) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.resize(1920.0f, 1080.0f);
     EXPECT_NEAR(cam.getAspectRatio(), 1920.0f / 1080.0f, kTol);
 }
@@ -151,8 +151,8 @@ TEST(OrthographicCameraTest, GetAspectRatio_UpdatesAfterResize) {
 //==============================================================================
 
 TEST(OrthographicCameraTest, SetGraphicsApi_ChangesClipToScreenBehavior) {
-    OrthographicCamera cam_gl = makeOrtho();
-    OrthographicCamera cam_metal = makeOrtho();
+    OrthographicCamera cam_gl = createOrtho();
+    OrthographicCamera cam_metal = createOrtho();
     cam_metal.setGraphicsApi(GraphicsApi::eMetal);
     Mat4f m_gl = cam_gl.getClipToScreenMatrix(800.0f, 600.0f);
     Mat4f m_metal = cam_metal.getClipToScreenMatrix(800.0f, 600.0f);
@@ -169,7 +169,7 @@ TEST(OrthographicCameraTest, SetGraphicsApi_ChangesClipToScreenBehavior) {
 //==============================================================================
 
 TEST(OrthographicCameraTest, SetSceneScale_BakesIntoViewMatrix) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.setPosition(Vec3f(0.0f, 0.0f, 5.0f));
     cam.setTarget(Vec3f(0.0f, 0.0f, 0.0f));
     Mat4f view_unscaled = cam.getViewMatrix();
@@ -179,12 +179,12 @@ TEST(OrthographicCameraTest, SetSceneScale_BakesIntoViewMatrix) {
 }
 
 TEST(OrthographicCameraTest, Projection_IndependentOfSceneScale) {
-    OrthographicCamera cam_a = makeOrtho();
+    OrthographicCamera cam_a = createOrtho();
     cam_a.setSceneScale(1.0f);
     cam_a.updateProjectionMatrix();
     Mat4f proj_a = cam_a.getProjectionMatrix();
 
-    OrthographicCamera cam_b = makeOrtho();
+    OrthographicCamera cam_b = createOrtho();
     cam_b.setSceneScale(3.0f);
     cam_b.updateProjectionMatrix();
     Mat4f proj_b = cam_b.getProjectionMatrix();
@@ -197,7 +197,7 @@ TEST(OrthographicCameraTest, Projection_IndependentOfSceneScale) {
 }
 
 TEST(OrthographicCameraTest, GetForwardDir_MatchesNormalizedTargetMinusPosition) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.lookAt(Vec3f(0.0f, 0.0f, 10.0f), Vec3f(0.0f, 0.0f, 0.0f), Vec3f(0.0f, 1.0f, 0.0f));
     cam.updateMatrices();
     Vec3f a = cam.getForwardDir();
@@ -208,7 +208,7 @@ TEST(OrthographicCameraTest, GetForwardDir_MatchesNormalizedTargetMinusPosition)
 }
 
 TEST(OrthographicCameraTest, SetOrientationView_RoundTripOrientation) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     Quatf q = Quatf::fromAxisAngle(Vec3f(1.0f, 0.0f, 0.0f), 0.3f);
     q = q.normalized();
     cam.setOrientationView(Vec3f(0.0f, 5.0f, 10.0f), q);
@@ -221,14 +221,14 @@ TEST(OrthographicCameraTest, SetOrientationView_RoundTripOrientation) {
 //==============================================================================
 
 TEST(OrthographicCameraTest, SetBounds_AllowsNegativeNearAndEnforcesFarOffset) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.setBounds(-5.0f, 5.0f, -5.0f, 5.0f, -100.0f, -100.0f);
     EXPECT_NEAR(cam.getNearPlane(), -100.0f, kTol);
     EXPECT_NEAR(cam.getFarPlane(), -99.9f, kTol);
 }
 
 TEST(OrthographicCameraTest, SetBounds_NearEqualsFar_FarIsAdjusted) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.setBounds(-5.0f, 5.0f, -5.0f, 5.0f, 1.0f, 1.0f);
     EXPECT_NEAR(cam.getNearPlane(), 1.0f, kTol);
     EXPECT_NEAR(cam.getFarPlane(), 1.1f, kTol);
@@ -239,13 +239,13 @@ TEST(OrthographicCameraTest, SetBounds_NearEqualsFar_FarIsAdjusted) {
 //==============================================================================
 
 TEST(OrthographicCameraTest, SetSceneScale_ZeroIsClamped) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.setSceneScale(0.0f);
     EXPECT_GE(cam.getSceneScale(), 1e-4f);
 }
 
 TEST(OrthographicCameraTest, SetSceneScale_NegativeIsClamped) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.setSceneScale(-2.0f);
     EXPECT_GE(cam.getSceneScale(), 1e-4f);
 }
@@ -307,19 +307,19 @@ TEST(OrthographicCameraTest, ConstructExplicit_InvertedBottomTop_IsFixedUp) {
 }
 
 TEST(OrthographicCameraTest, SetBounds_InvertedHorizontal_IsFixedUp) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.setBounds(5.0f, -5.0f, -10.0f, 10.0f, 0.1f, 100.0f);
     EXPECT_LT(cam.getLeft(), cam.getRight());
 }
 
 TEST(OrthographicCameraTest, SetBounds_InvertedVertical_IsFixedUp) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.setBounds(-5.0f, 5.0f, 10.0f, -10.0f, 0.1f, 100.0f);
     EXPECT_LT(cam.getBottom(), cam.getTop());
 }
 
 TEST(OrthographicCameraTest, Resize_ZeroWidth_DoesNotProduceDegenerateMatrix) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.resize(0.0f, 600.0f);
     EXPECT_GT(cam.getRight() - cam.getLeft(), 0.0f);
     Mat4f proj = cam.getProjectionMatrix();
@@ -332,7 +332,7 @@ TEST(OrthographicCameraTest, Resize_ZeroWidth_DoesNotProduceDegenerateMatrix) {
 }
 
 TEST(OrthographicCameraTest, Resize_ZeroHeight_DoesNotProduceDegenerateMatrix) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.resize(800.0f, 0.0f);
     EXPECT_GT(cam.getTop() - cam.getBottom(), 0.0f);
     Mat4f proj = cam.getProjectionMatrix();
@@ -345,7 +345,7 @@ TEST(OrthographicCameraTest, Resize_ZeroHeight_DoesNotProduceDegenerateMatrix) {
 }
 
 TEST(OrthographicCameraTest, Resize_NegativeDimensions_DoesNotProduceDegenerateMatrix) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     cam.resize(-800.0f, -600.0f);
     EXPECT_GT(cam.getRight() - cam.getLeft(), 0.0f);
     EXPECT_GT(cam.getTop() - cam.getBottom(), 0.0f);

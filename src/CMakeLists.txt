@@ -8,7 +8,28 @@
 # Autodoc:   yes
 #==============================================================================
 
-set(SOURCE_FILES
+# Headers are listed next to the sources of their area, so IDEs show them. Headers are not compiled.
+set(_vnescene_inc "${VNE_INCLUDE_DIR}/vertexnova/scene")
+
+set(_vnescene_scene_files
+    ${_vnescene_inc}/scene.h
+    ${_vnescene_inc}/export.h
+    ${_vnescene_inc}/handle.h
+    ${_vnescene_inc}/environment.h
+    ${_vnescene_inc}/gpu_types.h
+    ${_vnescene_inc}/scene_state.h
+    vertexnova/scene/scene_state.cpp
+)
+set(_vnescene_camera_files
+    ${_vnescene_inc}/camera/camera.h
+    ${_vnescene_inc}/camera/camera_base.h
+    ${_vnescene_inc}/camera/camera_types.h
+    ${_vnescene_inc}/camera/camera_utils.h
+    ${_vnescene_inc}/camera/camera_factory.h
+    ${_vnescene_inc}/camera/camera_gpu.h
+    ${_vnescene_inc}/camera/camera_transform_adapter.h
+    ${_vnescene_inc}/camera/perspective_camera.h
+    ${_vnescene_inc}/camera/orthographic_camera.h
     vertexnova/scene/camera/camera.cpp
     vertexnova/scene/camera/camera_base.cpp
     vertexnova/scene/camera/perspective_camera.cpp
@@ -16,36 +37,20 @@ set(SOURCE_FILES
     vertexnova/scene/camera/camera_factory.cpp
     vertexnova/scene/camera/camera_utils.cpp
     vertexnova/scene/camera/camera_gpu.cpp
-    vertexnova/scene/scene_state.cpp
+)
+set(_vnescene_light_files
+    ${_vnescene_inc}/light/light.h
+    ${_vnescene_inc}/light/light_gpu.h
+    ${_vnescene_inc}/light/ambient_light.h
+    ${_vnescene_inc}/light/directional_light.h
+    ${_vnescene_inc}/light/point_light.h
+    ${_vnescene_inc}/light/spot_light.h
     vertexnova/scene/light/ambient_light.cpp
     vertexnova/scene/light/directional_light.cpp
     vertexnova/scene/light/point_light.cpp
     vertexnova/scene/light/spot_light.cpp
 )
-
-set(HEADER_FILES
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/export.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/scene.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/handle.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/scene_state.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/environment.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/gpu_types.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/camera/camera.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/camera/camera_base.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/camera/camera_types.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/camera/camera_utils.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/camera/camera_factory.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/camera/camera_gpu.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/camera/camera_transform_adapter.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/camera/perspective_camera.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/camera/orthographic_camera.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/light/light.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/light/light_gpu.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/light/ambient_light.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/light/directional_light.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/light/point_light.h
-    ${VNE_INCLUDE_DIR}/vertexnova/scene/light/spot_light.h
-)
+set(_vnescene_files ${_vnescene_scene_files} ${_vnescene_camera_files} ${_vnescene_light_files})
 
 # One library per build: static or shared, always named vnescene (alias vne::scene).
 if(VNE_SCENE_LIB_TYPE STREQUAL "shared")
@@ -54,7 +59,21 @@ else()
     set(_lib_type STATIC)
 endif()
 
-add_library(vnescene ${_lib_type} ${SOURCE_FILES} ${HEADER_FILES})
+add_library(vnescene ${_lib_type} ${_vnescene_files})
+
+# A static vnescene is linked by its consumer, outside the directory that set the instrumentation flags
+# (cmake/VneSceneInstrumentation.cmake), so the target carries the link options.
+if(_lib_type STREQUAL "STATIC" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    if(ENABLE_COVERAGE)
+        target_link_options(vnescene INTERFACE --coverage)
+        if(APPLE AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+            target_link_options(vnescene INTERFACE -fprofile-instr-generate)
+        endif()
+    endif()
+    if(ENABLE_ASAN AND NOT WIN32)
+        target_link_options(vnescene INTERFACE -fsanitize=address,undefined)
+    endif()
+endif()
 
 target_include_directories(vnescene
     PUBLIC
@@ -144,5 +163,4 @@ endif()
 
 add_library(vne::scene ALIAS vnescene)
 
-source_group("Sources" FILES ${SOURCE_FILES})
-source_group(TREE ${VNE_INCLUDE_DIR} PREFIX "Headers" FILES ${HEADER_FILES})
+source_group(TREE ${PROJECT_SOURCE_DIR} FILES ${_vnescene_files})

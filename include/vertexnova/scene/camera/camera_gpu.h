@@ -76,26 +76,26 @@ static_assert(
  * @param viewport_height Viewport/frustum height.
  * @return Filled CameraGpu.
  */
-[[nodiscard]] VNE_SCENE_API CameraGpu makeCameraGpuFromMatricesAndParams(const vne::math::Mat4f& view,
-                                                                         const vne::math::Mat4f& proj,
-                                                                         const vne::math::Mat4f& view_proj,
-                                                                         const vne::math::Vec3f& position,
-                                                                         float near_plane,
-                                                                         float far_plane,
-                                                                         float viewport_width,
-                                                                         float viewport_height) noexcept;
+[[nodiscard]] VNE_SCENE_API CameraGpu createCameraGpu(const vne::math::Mat4f& view,
+                                                      const vne::math::Mat4f& proj,
+                                                      const vne::math::Mat4f& view_proj,
+                                                      const vne::math::Vec3f& position,
+                                                      float near_plane,
+                                                      float far_plane,
+                                                      float viewport_width,
+                                                      float viewport_height) noexcept;
 
-[[nodiscard]] VNE_SCENE_API CameraGpu makeCameraGpuFromMatricesAndParams(const vne::math::Mat4f& view,
-                                                                         const vne::math::Mat4f& proj,
-                                                                         const vne::math::Mat4f& view_proj,
-                                                                         const vne::math::Vec3f& position,
-                                                                         float near_plane,
-                                                                         float far_plane,
-                                                                         float viewport_width,
-                                                                         float viewport_height,
-                                                                         const vne::math::Vec3f& forward_dir,
-                                                                         const vne::math::Vec3f& right_dir,
-                                                                         const vne::math::Vec3f& up_dir) noexcept;
+[[nodiscard]] VNE_SCENE_API CameraGpu createCameraGpu(const vne::math::Mat4f& view,
+                                                      const vne::math::Mat4f& proj,
+                                                      const vne::math::Mat4f& view_proj,
+                                                      const vne::math::Vec3f& position,
+                                                      float near_plane,
+                                                      float far_plane,
+                                                      float viewport_width,
+                                                      float viewport_height,
+                                                      const vne::math::Vec3f& forward_dir,
+                                                      const vne::math::Vec3f& right_dir,
+                                                      const vne::math::Vec3f& up_dir) noexcept;
 
 /**
  * @brief Fill CameraGpu from camera (same as camera.toGpu()).

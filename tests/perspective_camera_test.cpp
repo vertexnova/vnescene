@@ -28,11 +28,11 @@ namespace {
 
 constexpr float kTol = 1e-5f;
 
-PerspectiveCamera makePerspective(float fov = 60.0f,
-                                  float width = 800.0f,
-                                  float height = 600.0f,
-                                  float near_plane = 0.1f,
-                                  float far_plane = 1000.0f) {
+PerspectiveCamera createPerspective(float fov = 60.0f,
+                                    float width = 800.0f,
+                                    float height = 600.0f,
+                                    float near_plane = 0.1f,
+                                    float far_plane = 1000.0f) {
     return PerspectiveCamera(fov, width, height, near_plane, far_plane);
 }
 
@@ -73,7 +73,7 @@ TEST(PerspectiveCameraTest, ConstructFromFovWidthHeight_SetsAspectAndViewport) {
 //==============================================================================
 
 TEST(PerspectiveCameraTest, SetPerspective_ClampsFov) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     cam.setPerspective(0.0f, 1.0f, 0.1f, 100.0f);
     EXPECT_GE(cam.getFieldOfView(), 1.0f);
     cam.setPerspective(200.0f, 1.0f, 0.1f, 100.0f);
@@ -81,13 +81,13 @@ TEST(PerspectiveCameraTest, SetPerspective_ClampsFov) {
 }
 
 TEST(PerspectiveCameraTest, SetPerspective_EnforcesMinAspectRatio) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     cam.setPerspective(60.0f, 0.05f, 0.1f, 100.0f);
     EXPECT_GE(cam.getAspectRatio(), 0.1f);
 }
 
 TEST(PerspectiveCameraTest, SetPerspective_UpdatesNearFarPlanes) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     cam.setPerspective(60.0f, 1.0f, 0.5f, 200.0f);
     EXPECT_NEAR(cam.getNearPlane(), 0.5f, kTol);
     EXPECT_NEAR(cam.getFarPlane(), 200.0f, kTol);
@@ -98,7 +98,7 @@ TEST(PerspectiveCameraTest, SetPerspective_UpdatesNearFarPlanes) {
 //==============================================================================
 
 TEST(PerspectiveCameraTest, Resize_UpdatesWidthHeightAndAspectRatio) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     cam.resize(1920.0f, 1080.0f);
     EXPECT_NEAR(cam.getWidth(), 1920.0f, kTol);
     EXPECT_NEAR(cam.getHeight(), 1080.0f, kTol);
@@ -110,20 +110,20 @@ TEST(PerspectiveCameraTest, Resize_UpdatesWidthHeightAndAspectRatio) {
 //==============================================================================
 
 TEST(PerspectiveCameraTest, SetNearPlane_EnforcesMinimum) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     cam.setNearPlane(0.0001f);
     EXPECT_GE(cam.getNearPlane(), 0.001f);
 }
 
 TEST(PerspectiveCameraTest, SetFarPlane_EnforcesOffsetFromNear) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     cam.setNearPlane(1.0f);
     cam.setFarPlane(1.05f);
     EXPECT_GE(cam.getFarPlane(), cam.getNearPlane() + 0.1f);
 }
 
 TEST(PerspectiveCameraTest, SetClipPlanes_AppliesBothConstraints) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     cam.setClipPlanes(0.0001f, 0.05f);
     EXPECT_GE(cam.getNearPlane(), 0.001f);
     EXPECT_GE(cam.getFarPlane(), cam.getNearPlane() + 0.1f);
@@ -134,8 +134,8 @@ TEST(PerspectiveCameraTest, SetClipPlanes_AppliesBothConstraints) {
 //==============================================================================
 
 TEST(PerspectiveCameraTest, SetGraphicsApi_ChangesClipToScreenBehavior) {
-    PerspectiveCamera cam_gl = makePerspective();
-    PerspectiveCamera cam_metal = makePerspective();
+    PerspectiveCamera cam_gl = createPerspective();
+    PerspectiveCamera cam_metal = createPerspective();
     cam_metal.setGraphicsApi(GraphicsApi::eMetal);
     Mat4f m_gl = cam_gl.getClipToScreenMatrix(800.0f, 600.0f);
     Mat4f m_metal = cam_metal.getClipToScreenMatrix(800.0f, 600.0f);
@@ -152,7 +152,7 @@ TEST(PerspectiveCameraTest, SetGraphicsApi_ChangesClipToScreenBehavior) {
 //==============================================================================
 
 TEST(PerspectiveCameraTest, GetForward_PointsFromPositionToTarget) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     cam.setPosition(Vec3f(0.0f, 0.0f, 5.0f));
     cam.setTarget(Vec3f(0.0f, 0.0f, 0.0f));
     Vec3f fwd = cam.getForward();
@@ -162,7 +162,7 @@ TEST(PerspectiveCameraTest, GetForward_PointsFromPositionToTarget) {
 }
 
 TEST(PerspectiveCameraTest, GetRight_PerpendicularToForwardAndUp) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     cam.setPosition(Vec3f(0.0f, 0.0f, 5.0f));
     cam.setTarget(Vec3f(0.0f, 0.0f, 0.0f));
     Vec3f fwd = cam.getForward();
@@ -172,7 +172,7 @@ TEST(PerspectiveCameraTest, GetRight_PerpendicularToForwardAndUp) {
 }
 
 TEST(PerspectiveCameraTest, MoveForward_TranslatesPositionDerivedTargetFollows) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     cam.setPosition(Vec3f(0.0f, 0.0f, 5.0f));
     cam.setTarget(Vec3f(0.0f, 0.0f, 0.0f));
     cam.moveForward(2.0f);
@@ -182,7 +182,7 @@ TEST(PerspectiveCameraTest, MoveForward_TranslatesPositionDerivedTargetFollows) 
 }
 
 TEST(PerspectiveCameraTest, MoveRight_TranslatesPositionDerivedTargetFollows) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     cam.setPosition(Vec3f(0.0f, 0.0f, 5.0f));
     cam.setTarget(Vec3f(0.0f, 0.0f, 0.0f));
     cam.moveRight(1.0f);
@@ -191,7 +191,7 @@ TEST(PerspectiveCameraTest, MoveRight_TranslatesPositionDerivedTargetFollows) {
 }
 
 TEST(PerspectiveCameraTest, MoveUp_TranslatesPositionDerivedTargetFollows) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     cam.setPosition(Vec3f(0.0f, 0.0f, 5.0f));
     cam.setTarget(Vec3f(0.0f, 0.0f, 0.0f));
     cam.moveUp(2.0f);
@@ -204,7 +204,7 @@ TEST(PerspectiveCameraTest, MoveUp_TranslatesPositionDerivedTargetFollows) {
 //==============================================================================
 
 TEST(PerspectiveCameraTest, SetSceneScale_BakesIntoViewMatrix) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     cam.setPosition(Vec3f(0.0f, 0.0f, 5.0f));
     cam.setTarget(Vec3f(0.0f, 0.0f, 0.0f));
     Mat4f view_unscaled = cam.getViewMatrix();
@@ -215,12 +215,12 @@ TEST(PerspectiveCameraTest, SetSceneScale_BakesIntoViewMatrix) {
 }
 
 TEST(PerspectiveCameraTest, Projection_IndependentOfSceneScale) {
-    PerspectiveCamera cam_a = makePerspective();
+    PerspectiveCamera cam_a = createPerspective();
     cam_a.setSceneScale(1.0f);
     cam_a.updateProjectionMatrix();
     Mat4f proj_a = cam_a.getProjectionMatrix();
 
-    PerspectiveCamera cam_b = makePerspective();
+    PerspectiveCamera cam_b = createPerspective();
     cam_b.setSceneScale(4.0f);
     cam_b.updateProjectionMatrix();
     Mat4f proj_b = cam_b.getProjectionMatrix();
@@ -233,7 +233,7 @@ TEST(PerspectiveCameraTest, Projection_IndependentOfSceneScale) {
 }
 
 TEST(PerspectiveCameraTest, GetForwardDir_MatchesNormalizedTargetMinusPosition) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     cam.lookAt(Vec3f(2.0f, 0.0f, 0.0f), Vec3f(0.0f, 0.0f, 0.0f), Vec3f(0.0f, 1.0f, 0.0f));
     cam.updateMatrices();
     Vec3f a = cam.getForwardDir();
@@ -244,7 +244,7 @@ TEST(PerspectiveCameraTest, GetForwardDir_MatchesNormalizedTargetMinusPosition) 
 }
 
 TEST(PerspectiveCameraTest, SetOrientationView_RoundTripOrientation) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     Quatf q = Quatf::fromAxisAngle(Vec3f(0.0f, 1.0f, 0.0f), 0.5f);
     q = q.normalized();
     cam.setOrientationView(Vec3f(1.0f, 2.0f, 3.0f), q);
@@ -258,7 +258,7 @@ TEST(PerspectiveCameraTest, SetOrientationView_RoundTripOrientation) {
 //==============================================================================
 
 TEST(PerspectiveCameraTest, Resize_ZeroHeight_DoesNotProduceNaN) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     float aspect_before = cam.getAspectRatio();
     cam.resize(800.0f, 0.0f);
     float aspect_after = cam.getAspectRatio();
@@ -272,13 +272,13 @@ TEST(PerspectiveCameraTest, Resize_ZeroHeight_DoesNotProduceNaN) {
 //==============================================================================
 
 TEST(PerspectiveCameraTest, SetSceneScale_ZeroIsClamped) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     cam.setSceneScale(0.0f);
     EXPECT_GE(cam.getSceneScale(), 1e-4f);
 }
 
 TEST(PerspectiveCameraTest, SetSceneScale_NegativeIsClamped) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     cam.setSceneScale(-5.0f);
     EXPECT_GE(cam.getSceneScale(), 1e-4f);
 }
@@ -355,7 +355,7 @@ TEST(PerspectiveCameraTest, Construct_InvalidParameters_AreClamped) {
 }
 
 TEST(PerspectiveCameraTest, Resize_ZeroWidth_KeepsAspectRatio) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     const float aspect_before = cam.getAspectRatio();
     cam.resize(0.0f, 600.0f);
     EXPECT_EQ(cam.getAspectRatio(), aspect_before);

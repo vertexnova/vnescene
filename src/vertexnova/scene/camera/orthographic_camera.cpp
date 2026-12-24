@@ -330,17 +330,17 @@ CameraGpu OrthographicCamera::toGpu() const noexcept {
     Mat4f proj = getProjectionMatrix();
     Mat4f vp = getViewProjectionMatrix();
     Vec3f pos = getPosition();
-    return makeCameraGpuFromMatricesAndParams(view,
-                                              proj,
-                                              vp,
-                                              pos,
-                                              getNearPlane(),
-                                              getFarPlane(),
-                                              getWidth(),
-                                              getHeight(),
-                                              getForwardDir(),
-                                              getRightDir(),
-                                              getUpDir());
+    return createCameraGpu(view,
+                           proj,
+                           vp,
+                           pos,
+                           getNearPlane(),
+                           getFarPlane(),
+                           getWidth(),
+                           getHeight(),
+                           getForwardDir(),
+                           getRightDir(),
+                           getUpDir());
 }
 
 }  // namespace vne::scene

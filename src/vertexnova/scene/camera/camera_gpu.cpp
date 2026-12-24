@@ -34,14 +34,14 @@ void copyMat4ToFloat4Columns(const vne::math::Mat4f& m, Float4& c0, Float4& c1, 
 
 }  // namespace
 
-CameraGpu makeCameraGpuFromMatricesAndParams(const vne::math::Mat4f& view,
-                                             const vne::math::Mat4f& proj,
-                                             const vne::math::Mat4f& view_proj,
-                                             const vne::math::Vec3f& position,
-                                             float near_plane,
-                                             float far_plane,
-                                             float viewport_width,
-                                             float viewport_height) noexcept {
+CameraGpu createCameraGpu(const vne::math::Mat4f& view,
+                          const vne::math::Mat4f& proj,
+                          const vne::math::Mat4f& view_proj,
+                          const vne::math::Vec3f& position,
+                          float near_plane,
+                          float far_plane,
+                          float viewport_width,
+                          float viewport_height) noexcept {
     CameraGpu out{};
     copyMat4ToFloat4Columns(view, out.view_col0, out.view_col1, out.view_col2, out.view_col3);
     copyMat4ToFloat4Columns(proj, out.proj_col0, out.proj_col1, out.proj_col2, out.proj_col3);
@@ -51,25 +51,19 @@ CameraGpu makeCameraGpuFromMatricesAndParams(const vne::math::Mat4f& view,
     return out;
 }
 
-CameraGpu makeCameraGpuFromMatricesAndParams(const vne::math::Mat4f& view,
-                                             const vne::math::Mat4f& proj,
-                                             const vne::math::Mat4f& view_proj,
-                                             const vne::math::Vec3f& position,
-                                             float near_plane,
-                                             float far_plane,
-                                             float viewport_width,
-                                             float viewport_height,
-                                             const vne::math::Vec3f& forward_dir,
-                                             const vne::math::Vec3f& right_dir,
-                                             const vne::math::Vec3f& up_dir) noexcept {
-    CameraGpu out = makeCameraGpuFromMatricesAndParams(view,
-                                                       proj,
-                                                       view_proj,
-                                                       position,
-                                                       near_plane,
-                                                       far_plane,
-                                                       viewport_width,
-                                                       viewport_height);
+CameraGpu createCameraGpu(const vne::math::Mat4f& view,
+                          const vne::math::Mat4f& proj,
+                          const vne::math::Mat4f& view_proj,
+                          const vne::math::Vec3f& position,
+                          float near_plane,
+                          float far_plane,
+                          float viewport_width,
+                          float viewport_height,
+                          const vne::math::Vec3f& forward_dir,
+                          const vne::math::Vec3f& right_dir,
+                          const vne::math::Vec3f& up_dir) noexcept {
+    CameraGpu out =
+        createCameraGpu(view, proj, view_proj, position, near_plane, far_plane, viewport_width, viewport_height);
     out.forward_dir = toFloat4(forward_dir, 0.0f);
     out.right_dir = toFloat4(right_dir, 0.0f);
     out.up_dir = toFloat4(up_dir, 0.0f);

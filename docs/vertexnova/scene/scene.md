@@ -237,7 +237,7 @@ Data-only struct for environment settings (no GPU textures; application manages 
 
 `Handle<Tag>` — 32-bit slot + 32-bit generation generational handle. `CameraId` and `LightId` are distinct template instantiations to prevent cross-type misuse.
 
-- `Handle::Make(slot, gen)` / `Handle::Invalid()`: factory functions
+- `Handle::Create(slot, gen)` / `Handle::Invalid()`: factory functions
 - `Handle::Slot()` / `Handle::Gen()`: component accessors
 - `Handle::IsValid()`: returns true if the raw value is not `UINT64_MAX`
 - `Handle::Raw()`: packed 64-bit value for storage or comparison
