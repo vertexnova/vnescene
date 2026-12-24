@@ -61,6 +61,20 @@ endif()
 
 add_library(vnescene ${_lib_type} ${_vnescene_files})
 
+# A static vnescene is linked by its consumer, outside the directory that set the instrumentation flags
+# (cmake/VneSceneInstrumentation.cmake), so the target carries the link options.
+if(_lib_type STREQUAL "STATIC" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    if(ENABLE_COVERAGE)
+        target_link_options(vnescene INTERFACE --coverage)
+        if(APPLE)
+            target_link_options(vnescene INTERFACE -fprofile-instr-generate)
+        endif()
+    endif()
+    if(ENABLE_ASAN AND NOT WIN32)
+        target_link_options(vnescene INTERFACE -fsanitize=address,undefined)
+    endif()
+endif()
+
 target_include_directories(vnescene
     PUBLIC
         $<BUILD_INTERFACE:${VNE_INCLUDE_DIR}>
