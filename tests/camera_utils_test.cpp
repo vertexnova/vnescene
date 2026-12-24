@@ -29,7 +29,7 @@ namespace {
 
 constexpr float kTolerance = 1e-5f;
 
-std::shared_ptr<PerspectiveCamera> makeCenterCamera() {
+std::shared_ptr<PerspectiveCamera> createCenterCamera() {
     PerspectiveCameraParameters params(60.0f, 4.0f / 3.0f, 0.1f, 1000.0f);
     auto cam = CameraFactory::createPerspective(params);
     cam->setPosition(Vec3f(0.0f, 0.0f, 0.0f));
@@ -43,7 +43,7 @@ std::shared_ptr<PerspectiveCamera> makeCenterCamera() {
 }  // namespace
 
 TEST(CameraUtils, ScreenToWorldRay_CenterPointsForward) {
-    auto cam = makeCenterCamera();
+    auto cam = createCenterCamera();
     float w = 800.0f, h = 600.0f;
     Ray ray = screenToWorldRay(*cam, 400.0f, 300.0f, w, h, GraphicsApi::eOpenGL);
     Vec3f forward = (cam->getTarget() - cam->getPosition()).normalized();
@@ -53,7 +53,7 @@ TEST(CameraUtils, ScreenToWorldRay_CenterPointsForward) {
 }
 
 TEST(CameraUtils, ScreenToWorldRay_CornersDiffer) {
-    auto cam = makeCenterCamera();
+    auto cam = createCenterCamera();
     float w = 800.0f, h = 600.0f;
     Ray r00 = screenToWorldRay(*cam, 0.0f, 0.0f, w, h);
     Ray r80 = screenToWorldRay(*cam, 800.0f, 0.0f, w, h);
@@ -65,7 +65,7 @@ TEST(CameraUtils, ScreenToWorldRay_CornersDiffer) {
 }
 
 TEST(CameraUtils, ScreenToWorldRay_OriginEqualsCameraPosition) {
-    auto cam = makeCenterCamera();
+    auto cam = createCenterCamera();
     cam->setPosition(Vec3f(1.0f, 2.0f, 3.0f));
     cam->updateMatrices();
     Ray ray = screenToWorldRay(*cam, 400.0f, 300.0f, 800.0f, 600.0f);
@@ -75,7 +75,7 @@ TEST(CameraUtils, ScreenToWorldRay_OriginEqualsCameraPosition) {
 }
 
 TEST(CameraUtils, ScreenToWorldRay_Symmetry) {
-    auto cam = makeCenterCamera();
+    auto cam = createCenterCamera();
     float w = 800.0f, h = 600.0f;
     Ray left = screenToWorldRay(*cam, 200.0f, 300.0f, w, h);
     Ray right = screenToWorldRay(*cam, 600.0f, 300.0f, w, h);

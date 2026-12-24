@@ -34,24 +34,24 @@ namespace {
 constexpr float kTol = 1e-5f;
 
 // Helper: build camera instances for testing (used via ICamera&).
-PerspectiveCamera makePerspective() {
+PerspectiveCamera createPerspective() {
     return PerspectiveCamera(60.0f, 800.0f, 600.0f, 0.1f, 1000.0f);
 }
 
-OrthographicCamera makeOrtho() {
+OrthographicCamera createOrtho() {
     return OrthographicCamera(800.0f, 600.0f, 0.1f, 1000.0f);
 }
 
 }  // namespace
 
 TEST(CameraTest, GetCameraType_Perspective_ReturnsPerspective) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     ICamera& c = cam;
     EXPECT_EQ(c.getCameraType(), CameraType::ePerspective);
 }
 
 TEST(CameraTest, GetCameraType_Orthographic_ReturnsOrthographic) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     ICamera& c = cam;
     EXPECT_EQ(c.getCameraType(), CameraType::eOrthographic);
 }
@@ -61,7 +61,7 @@ TEST(CameraTest, GetCameraType_Orthographic_ReturnsOrthographic) {
 //==============================================================================
 
 TEST(CameraTest, LookAt_ThreeArg_Perspective_SetsAllPose) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     ICamera& c = cam;
 
     Vec3f pos(1.0f, 2.0f, 3.0f);
@@ -84,7 +84,7 @@ TEST(CameraTest, LookAt_ThreeArg_Perspective_SetsAllPose) {
 }
 
 TEST(CameraTest, LookAt_ThreeArg_Ortho_SetsAllPose) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     ICamera& c = cam;
 
     Vec3f pos(5.0f, 5.0f, 5.0f);
@@ -103,7 +103,7 @@ TEST(CameraTest, LookAt_ThreeArg_Ortho_SetsAllPose) {
 //==============================================================================
 
 TEST(CameraTest, LookAt_TwoArg_Perspective_KeepsPosition) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     ICamera& c = cam;
 
     // Establish a known position first.
@@ -121,7 +121,7 @@ TEST(CameraTest, LookAt_TwoArg_Perspective_KeepsPosition) {
 }
 
 TEST(CameraTest, LookAt_TwoArg_Ortho_KeepsPosition) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     ICamera& c = cam;
 
     c.setPosition(Vec3f(1.0f, 2.0f, 3.0f));
@@ -138,7 +138,7 @@ TEST(CameraTest, LookAt_TwoArg_Ortho_KeepsPosition) {
 //==============================================================================
 
 TEST(CameraTest, SetNearFar_ViaInterface_Perspective) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     ICamera& c = cam;
 
     c.setNearPlane(0.5f);
@@ -149,7 +149,7 @@ TEST(CameraTest, SetNearFar_ViaInterface_Perspective) {
 }
 
 TEST(CameraTest, SetNearFar_ViaInterface_Ortho) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     ICamera& c = cam;
 
     c.setNearPlane(1.0f);
@@ -160,7 +160,7 @@ TEST(CameraTest, SetNearFar_ViaInterface_Ortho) {
 }
 
 TEST(CameraTest, SetClipPlanes_ViaInterface_Perspective) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     ICamera& c = cam;
 
     c.setClipPlanes(0.2f, 800.0f);
@@ -169,7 +169,7 @@ TEST(CameraTest, SetClipPlanes_ViaInterface_Perspective) {
 }
 
 TEST(CameraTest, SetClipPlanes_ViaInterface_Ortho) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     ICamera& c = cam;
 
     c.setClipPlanes(0.5f, 300.0f);
@@ -182,7 +182,7 @@ TEST(CameraTest, SetClipPlanes_ViaInterface_Ortho) {
 //==============================================================================
 
 TEST(CameraTest, Resize_ViaInterface_Perspective_UpdatesViewportSize) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     ICamera& c = cam;
 
     c.resize(1920.0f, 1080.0f);
@@ -192,7 +192,7 @@ TEST(CameraTest, Resize_ViaInterface_Perspective_UpdatesViewportSize) {
 }
 
 TEST(CameraTest, Resize_ViaInterface_Ortho_UpdatesFrustumSize) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     ICamera& c = cam;
 
     c.resize(400.0f, 300.0f);
@@ -206,19 +206,19 @@ TEST(CameraTest, Resize_ViaInterface_Ortho_UpdatesFrustumSize) {
 //==============================================================================
 
 TEST(CameraTest, SceneScale_DefaultIsOne_Perspective) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     ICamera& c = cam;
     EXPECT_NEAR(c.getSceneScale(), 1.0f, kTol);
 }
 
 TEST(CameraTest, SceneScale_DefaultIsOne_Ortho) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     ICamera& c = cam;
     EXPECT_NEAR(c.getSceneScale(), 1.0f, kTol);
 }
 
 TEST(CameraTest, SceneScale_BakedIntoViewMatrix_Perspective) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     ICamera& c = cam;
 
     c.setPosition(Vec3f(0.0f, 0.0f, 5.0f));
@@ -234,7 +234,7 @@ TEST(CameraTest, SceneScale_BakedIntoViewMatrix_Perspective) {
 }
 
 TEST(CameraTest, SceneScale_BakedIntoViewMatrix_Ortho) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     ICamera& c = cam;
 
     c.setPosition(Vec3f(0.0f, 0.0f, 5.0f));
@@ -249,7 +249,7 @@ TEST(CameraTest, SceneScale_BakedIntoViewMatrix_Ortho) {
 }
 
 TEST(CameraTest, SceneScale_ResetToOne_Perspective) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     ICamera& c = cam;
 
     c.setPosition(Vec3f(0.0f, 0.0f, 5.0f));
@@ -273,7 +273,7 @@ TEST(CameraTest, SceneScale_ResetToOne_Perspective) {
 //==============================================================================
 
 TEST(CameraTest, ClipToScreenMatrix_CenterNDC_Perspective) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     ICamera& c = cam;
 
     Mat4f m = c.getClipToScreenMatrix(800.0f, 600.0f);
@@ -285,7 +285,7 @@ TEST(CameraTest, ClipToScreenMatrix_CenterNDC_Perspective) {
 }
 
 TEST(CameraTest, ClipToScreenMatrix_CenterNDC_Ortho) {
-    OrthographicCamera cam = makeOrtho();
+    OrthographicCamera cam = createOrtho();
     ICamera& c = cam;
 
     Mat4f m = c.getClipToScreenMatrix(800.0f, 600.0f);
@@ -297,7 +297,7 @@ TEST(CameraTest, ClipToScreenMatrix_CenterNDC_Ortho) {
 }
 
 TEST(CameraTest, ClipToScreenMatrix_MatchesFreeFunctionResult) {
-    PerspectiveCamera cam = makePerspective();
+    PerspectiveCamera cam = createPerspective();
     ICamera& c = cam;
 
     Mat4f from_interface = c.getClipToScreenMatrix(800.0f, 600.0f);
@@ -311,8 +311,8 @@ TEST(CameraTest, ClipToScreenMatrix_MatchesFreeFunctionResult) {
 }
 
 TEST(CameraTest, ClipToScreenMatrix_ApiDifference_MetalYFlip) {
-    PerspectiveCamera cam_gl = makePerspective();
-    PerspectiveCamera cam_metal = makePerspective();
+    PerspectiveCamera cam_gl = createPerspective();
+    PerspectiveCamera cam_metal = createPerspective();
     cam_metal.setGraphicsApi(GraphicsApi::eMetal);
 
     // NDC top (0, 1):

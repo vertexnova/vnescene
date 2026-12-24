@@ -47,7 +47,7 @@ class Handle {
     [[nodiscard]] constexpr uint64_t Raw() const noexcept { return value_; }
 
     /** @brief Build from slot and generation. Reserves max for invalid (returns 0 if slot+gen would be max). */
-    static constexpr Handle Make(uint32_t slot, uint32_t gen) noexcept {
+    static constexpr Handle Create(uint32_t slot, uint32_t gen) noexcept {
         uint64_t v = (static_cast<uint64_t>(gen) << 32) | static_cast<uint64_t>(slot);
         return Handle(v == UINT64_MAX ? 0 : v);
     }
